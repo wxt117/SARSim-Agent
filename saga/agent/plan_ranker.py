@@ -309,7 +309,7 @@ def write_plan_ranking(output_dir: str | Path, report: dict[str, Any]) -> None:
 
 def render_plan_ranking_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Plan Ranking",
+        "# SARSim-Agent Plan Ranking",
         "",
         f"- Candidate count: {report.get('candidate_count')}",
         f"- Selected plan: `{report.get('selected_plan_id')}`",

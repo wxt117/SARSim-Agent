@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,14 @@ from PIL import Image
 
 
 def main() -> None:
-    root = Path(__file__).resolve().parent / "demo_dataset"
+    parser = argparse.ArgumentParser(description="Create a small SAR-like dataset for the SARSim-Agent quickstart.")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path(__file__).resolve().parent / "demo_dataset",
+        help="Output directory for the generated images and metadata sidecars.",
+    )
+    root = parser.parse_args().output.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     for index in range(12):
         rng = np.random.default_rng(1000 + index)

@@ -7,7 +7,7 @@ from typing import Any
 import yaml
 
 from saga.agent.llm_client import LLMConfig, OpenAICompatibleClient
-from saga.core.config import load_mapping, save_json, save_text
+from saga.core.config import load_mapping, save_json
 
 
 def rule_based_plan(diagnosis: dict[str, Any], request: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -90,7 +90,7 @@ def llm_plan(
             {
                 "role": "system",
                 "content": (
-                    "You are SAGA Planner, a SAR data augmentation planning agent. "
+                    "You are SARSim-Agent Planner, a SAR data augmentation planning agent. "
                     "Return only valid JSON. Do not invent unavailable metadata. "
                     "Prefer structured, executable recipes."
                 ),

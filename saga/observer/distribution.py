@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import shutil
 import time
 from pathlib import Path
@@ -419,7 +418,7 @@ def write_distribution_artifacts(output_dir: Path | None, report: dict[str, Any]
 
 def render_distribution_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Distribution Evaluation",
+        "# SARSim-Agent Distribution Evaluation",
         "",
         f"- Status: {report.get('status')}",
         f"- Dry run: {report.get('dry_run')}",

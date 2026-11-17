@@ -128,7 +128,7 @@ def group_missing_required(missing_required: list[dict[str, Any]]) -> list[dict[
 
 def render_validation_markdown(report: dict[str, Any]) -> str:
     lines = [
-        f"# SAGA Format Validation: {report['dataset']}",
+        f"# SARSim-Agent Format Validation: {report['dataset']}",
         "",
         f"- Format spec: `{report.get('format_spec')}`",
         f"- Total samples seen: {report['total_samples_seen']}",

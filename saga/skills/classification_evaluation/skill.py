@@ -29,9 +29,9 @@ PROJECT_COLUMNS = ["image_path", "gender", "article", "color"]
 @dataclass
 class ClassificationEvaluationSkillConfig:
     name: str = "ClassificationEvaluationSkill"
-    description: str = "SAGA standard downstream classification evaluator based on the provided multi-label timm project."
+    description: str = "SARSim-Agent standard downstream classification evaluator based on the provided multi-label timm project."
     project_root: str = "myproject/PyTorch-Image-Models-Multi-Label-Classification-main"
-    conda_env: str = "sd3"
+    conda_env: str = "local"
     model: str = "efficientnet_b2"
     batch_size: int = 32
     epochs: int = 10
@@ -221,10 +221,10 @@ class ClassificationEvaluationSkill:
                 "evaluator_report_json": (output_path / "evaluator_report.json").as_posix(),
             },
             "notes": [
-                "This is a SAGA standard evaluator: source datasets are adapted into a stable project-ready benchmark dataset.",
+                "This is a SARSim-Agent standard evaluator: source datasets are adapted into a stable project-ready benchmark dataset.",
                 "Baseline and augmented models share the same held-out validation split.",
                 "Augmented samples are added to train split only unless include_augmented_in_validation is explicitly enabled.",
-                "The referenced project uses three output heads named article/color/gender; SAGA maps class to article by default.",
+                "The referenced project uses three output heads named article/color/gender; SARSim-Agent maps class to article by default.",
             ],
             "elapsed_seconds": round(time.time() - started, 3),
         }
@@ -815,7 +815,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     benchmark = report.get("benchmark") or {}
     datasets = benchmark.get("datasets") or {}
     lines = [
-        "# SAGA Classification Evaluation",
+        "# SARSim-Agent Classification Evaluation",
         "",
         f"- Status: {report.get('status')}",
         f"- Dry run: {report.get('dry_run')}",
@@ -918,7 +918,7 @@ def benchmark_issues(
 
 def render_benchmark_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Classification Benchmark",
+        "# SARSim-Agent Classification Benchmark",
         "",
         f"- Protocol: `{report.get('protocol')}`",
         f"- Output dir: `{report.get('output_dir')}`",

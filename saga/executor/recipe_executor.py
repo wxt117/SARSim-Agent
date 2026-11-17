@@ -5,11 +5,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from saga.core.config import load_dataset_config, load_mapping, save_json, save_text
+from saga.core.config import load_dataset_config, save_json, save_text
 from saga.core.protocol import UNKNOWN
 from saga.core.recipe import EXECUTION_REPORT_VERSION, SagaRecipe, RecipeStep
 from saga.core.skill_report import attach_skill_run_report, summarize_skill_report_validations, validate_step_result_skill_report
-from saga.data.discovery import is_image, iter_images
+from saga.data.discovery import iter_images
 from saga.data.loader import load_samples
 from saga.exporter import export_augmented_dataset
 from saga.observer.distribution import evaluate_distribution
@@ -94,9 +94,12 @@ def execute_recipe(
                 "steps": list(step_results.values()),
             },
         )
-        missing = [dep for dep in step.depends_on if dep not in step_results]
-        if missing:
-            result = step_error(step, f"Missing dependencies: {missing}", dry_run=dry_run)
+        unavailable = [
+            dep for dep in step.depends_on
+            if dep not in step_results or step_results[dep].get("status") in {"failed", "blocked", "skipped"}
+        ]
+        if unavailable:
+            result = step_error(step, f"Unavailable dependencies: {unavailable}", dry_run=dry_run)
         else:
             try:
                 result = execute_step(
@@ -1306,6 +1309,9 @@ def unique_stage_name(name: str, used: set[str]) -> str:
 
 
 def topological_steps(steps: list[RecipeStep]) -> list[RecipeStep]:
+    identifiers = [step.id for step in steps]
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("Recipe step identifiers must be unique.")
     ordered: list[RecipeStep] = []
     remaining = list(steps)
     done: set[str] = set()
@@ -1366,7 +1372,7 @@ def render_gaussian_splatting_markdown(report: dict[str, Any]) -> str:
 
 def render_execution_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Recipe Execution",
+        "# SARSim-Agent Recipe Execution",
         "",
         f"- Recipe: `{report['recipe_id']}`",
         f"- Task: `{report['task']}`",

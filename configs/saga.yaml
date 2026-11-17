@@ -25,7 +25,7 @@ saga:
     dir: runs/memory
     retrieval_limit: 5
   hardware:
-    preferred_conda_env: sd3
+    preferred_conda_env: local
     default_cuda_devices: null
   skill_configs:
     style_transfer: configs/skills/style_transfer.yaml

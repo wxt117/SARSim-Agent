@@ -13,7 +13,7 @@ from saga.core.profile import (
     RAW_PROFILE_VERSION,
     ClarificationQuestion,
 )
-from saga.data.discovery import IMAGE_EXTS, is_image, natural_key
+from saga.data.discovery import is_image, natural_key
 from saga.data.path_patterns import build_path_groups, stratified_path_sample
 
 
@@ -783,7 +783,7 @@ def render_profile_markdown(
 ) -> str:
     dataset_profile = artifact["dataset_profile"]
     lines = [
-        "# SAGA Dataset Profile",
+        "# SARSim-Agent Dataset Profile",
         "",
         "## Status",
         "",

@@ -175,7 +175,7 @@ def infer_lightweight_probe_metrics(text: str, lowered: str) -> list[str]:
 
 def render_request_constraints_markdown(constraints: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Request Constraints",
+        "# SARSim-Agent Request Constraints",
         "",
         f"- Speed priority: `{constraints.get('speed_priority')}`",
         f"- Quality priority: `{constraints.get('quality_priority')}`",

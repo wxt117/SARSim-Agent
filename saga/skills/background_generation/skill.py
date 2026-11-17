@@ -413,7 +413,7 @@ def wall_time(timestamp: float | None = None) -> str:
 def render_report(report: dict[str, Any]) -> str:
     selected = report.get("selection", {}).get("selected", [])
     lines = [
-        "# SAGA Background Generation Skill",
+        "# SARSim-Agent Background Generation Skill",
         "",
         f"- Status: `{report.get('status')}`",
         f"- Prompt: {report.get('scene_prompt')}",

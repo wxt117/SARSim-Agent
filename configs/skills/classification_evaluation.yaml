@@ -1,8 +1,8 @@
 classification_evaluation:
   name: ClassificationEvaluationSkill
-  description: SAGA standard downstream classification evaluator based on the provided multi-label timm project.
+  description: SARSim-Agent standard downstream classification evaluator based on the provided multi-label timm project.
   project_root: myproject/PyTorch-Image-Models-Multi-Label-Classification-main
-  conda_env: sd3
+  conda_env: local
   model: efficientnet_b2
   batch_size: 32
   epochs: 10

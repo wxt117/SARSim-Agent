@@ -32,7 +32,7 @@ def infer_format_spec_with_llm(
             {
                 "role": "system",
                 "content": (
-                    "You infer dataset parsing specs for SAGA. "
+                    "You infer dataset parsing specs for SARSim-Agent. "
                     "Return only JSON. Regex patterns must use Python named groups. "
                     "Keep the answer concise."
                 ),

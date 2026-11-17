@@ -93,7 +93,7 @@ def run_llm_planner(
             {
                 "role": "system",
                 "content": (
-                    "You are SAGA's high-level SAR data augmentation planner. "
+                    "You are SARSim-Agent's high-level SAR data augmentation planner. "
                     "Return only JSON. You propose intent and recipe strategy, "
                     "but you never execute commands and never claim unvalidated "
                     "dataset semantics as facts."
@@ -146,7 +146,7 @@ def build_planner_failure_result(
         "task": intent.get("task") or "unknown",
         "confidence": 0.0,
         "goals": list(intent.get("goals") or []),
-        "strategy": "LLM planner failed; SAGA will fall back to the deterministic rule planner.",
+        "strategy": "LLM planner failed; SARSim-Agent will fall back to the deterministic rule planner.",
         "recipe_intent_updates": {},
         "pipeline": [],
         "required_validations": [],
@@ -659,7 +659,7 @@ def build_guardrail_clarification_questions(
         elif name == "missing_step_dependency":
             add_unique_question(
                 questions,
-                "LLM 规划的步骤依赖不完整。是否允许 SAGA 回退到规则 recipe？",
+                "LLM 规划的步骤依赖不完整。是否允许 SARSim-Agent 回退到规则 recipe？",
             )
     return questions[:10]
 
@@ -978,7 +978,7 @@ def render_planner_markdown(result: dict[str, Any]) -> str:
     ranking = result.get("plan_ranking", {})
     notes = result.get("effective_intent_spec", {}).get("planner_notes", {})
     lines = [
-        "# SAGA LLM Planner",
+        "# SARSim-Agent LLM Planner",
         "",
         f"- Mode: `{result.get('mode')}`",
         f"- Candidate plans: {ranking.get('candidate_count')}",

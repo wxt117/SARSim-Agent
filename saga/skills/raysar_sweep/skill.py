@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import shutil
 import time
 from dataclasses import dataclass, field

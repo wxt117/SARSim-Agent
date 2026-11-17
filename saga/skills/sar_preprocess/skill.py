@@ -223,7 +223,7 @@ def write_artifacts(output_path: Path, report: dict[str, Any], rows: list[dict[s
 def render_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA SAR Preprocess Skill",
+            "# SARSim-Agent SAR Preprocess Skill",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Input: `{report.get('input_dir')}`",

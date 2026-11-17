@@ -1,6 +1,6 @@
-# SAGA Skill Catalog Draft
+# SARSim-Agent Skill Catalog
 
-This catalog lists the skills SAGA currently knows how to reason about. A skill may be executable, planned, or purely evaluative. The benefit-aware planner uses the corresponding `SkillEffectCard` to estimate whether a skill is likely to help a dataset before downstream experiments are available.
+This catalog describes the framework's skills and their input requirements. `executable` means an execution interface is implemented; backend adapters also require their configured tools and model paths. The authoritative status is recorded in `saga/agent/skill_registry.py`. The planner's `SkillEffectCard` values are planning priors, not measured downstream scores.
 
 ## Executable Skills
 
@@ -26,7 +26,7 @@ Wraps text-caption LoRA training and inference from the qinglong trainer project
 
 Best for: high-quality target-level sample expansion when the user has enough GPU memory and no strict speed requirement.
 
-Current capability: if `.txt` captions are missing, SAGA can create a temporary `metadata_caption_dataset/` from a validated `DatasetFormatSpec`, including metadata such as class, azimuth, band, resolution, and polarization when available.
+Current capability: if `.txt` captions are missing, SARSim-Agent can create a temporary `metadata_caption_dataset/` from a validated `DatasetFormatSpec`, including metadata such as class, azimuth, band, resolution, and polarization when available.
 
 Main limits: medium-to-slow runtime, weak pose control without ControlNet or physical priors, and possible overfit or label drift on small datasets.
 
@@ -67,7 +67,7 @@ Main limits: limited diversity and no true new target geometry or viewpoint cove
 Direct CLI use supports validated metadata filters:
 
 ```bash
-conda run -n sd3 python -m saga traditional-augment \
+conda run -n local sarsim-agent traditional-augment \
   --dataset exampledataset/车辆数据-全极化/ZJGC-X \
   --dataset-config runs/agent_run/<run>/validated_dataset.yaml \
   --exclude-polarization pauli \
@@ -86,7 +86,7 @@ Best for: catching visual SAR artifacts that generic black/white/dynamic-range c
 
 Main limits: heuristic quality observer; it does not prove downstream task improvement.
 
-## Planned Augmentation And Generation Skills
+## Generation And Composition Interfaces
 
 ### SARPreprocessSkill
 
@@ -122,7 +122,7 @@ Main limits: weaker angle-completion capability than GeoDiff-SAR and possible mi
 
 Executable controlled SAR background generation using `myproject/scene_gen_segment_large`.
 
-Policy: SAGA should not ask ordinary users to train background generators. If the user needs backgrounds, SAGA calls the packaged segmentation-controlled FLUX ControlNet generator and its trained weights directly.
+The adapter calls a configured segmentation-controlled FLUX ControlNet generator for inference. Set the project and model paths in `configs/skills/background_generation.yaml` for the selected backend.
 
 Best for: explicit SAR background/scene generation requests, detection and scene-composition workflows where background diversity matters, and later target-background synthesis.
 
@@ -141,7 +141,7 @@ Main limits: auto masks are heuristic; detection boxes/masks and downstream bene
 Direct CLI use:
 
 ```bash
-conda run -n sd3 python -m saga compose-target-background \
+conda run -n local sarsim-agent compose-target-background \
   --targets exampledataset/targets \
   --backgrounds exampledataset/backgrounds \
   --output runs/composition/example \
@@ -153,7 +153,7 @@ conda run -n sd3 python -m saga compose-target-background \
 Natural-language `agent-run` can also select it:
 
 ```bash
-conda run -n sd3 python -m saga agent-run \
+conda run -n local sarsim-agent agent-run \
   --request "把 exampledataset/targets 作为目标图，exampledataset/backgrounds 作为背景图，做目标和背景图像融合，生成10张，使用羽化融合" \
   --output runs/composition_agent/example \
   --run
@@ -163,31 +163,31 @@ conda run -n sd3 python -m saga agent-run \
 
 ### ClassificationEvaluationSkill
 
-SAGA standard downstream classification evaluator for measuring whether augmentation improves recognition performance. It references `myproject/PyTorch-Image-Models-Multi-Label-Classification-main`, but no longer assumes the user dataset already has that project's CSV schema.
+SARSim-Agent standard downstream classification evaluator for measuring whether augmentation improves recognition performance. It references `myproject/PyTorch-Image-Models-Multi-Label-Classification-main`, but no longer assumes the user dataset already has that project's CSV schema.
 
 The evaluator now has four stages:
 
 ```text
-source dataset or SAGA export
+source dataset or SARSim-Agent export
   -> SourceAdapter
   -> project-ready benchmark dataset
   -> baseline-vs-augmented train/validation commands
-  -> standard SAGA classification_evaluation.json
+  -> standard SARSim-Agent classification_evaluation.json
 ```
 
 Supported sources include:
 
 - the reference project's `all.csv/train.csv/val.csv` format
-- a SAGA exported augmented dataset with `manifest.jsonl`
+- a SARSim-Agent exported augmented dataset with `manifest.jsonl`
 - a plain image folder or class-folder dataset
-- an optional validated SAGA dataset config for semantic labels/metadata
+- an optional validated SARSim-Agent dataset config for semantic labels/metadata
 
-For the referenced project, SAGA writes `all.csv`, `train.csv`, and `val.csv` with columns `image_path,gender,article,color`. By default, SAR class is mapped to `article`, polarization is mapped to `color`, and domain/source is mapped to `gender`. Baseline and augmented runs share the same held-out validation split; augmented samples are added to the training split only unless explicitly configured otherwise.
+For the referenced project, SARSim-Agent writes `all.csv`, `train.csv`, and `val.csv` with columns `image_path,gender,article,color`. By default, SAR class is mapped to `article`, polarization is mapped to `color`, and domain/source is mapped to `gender`. Baseline and augmented runs share the same held-out validation split; augmented samples are added to the training split only unless explicitly configured otherwise.
 
 Default command:
 
 ```bash
-conda run -n sd3 python -m saga classification-eval \
+conda run -n local sarsim-agent classification-eval \
   --baseline-dataset exampledataset/车辆数据-全极化/ZJGC-X \
   --augmented-dataset runs/agent_run/<run>/augmented_dataset \
   --output runs/classification_eval/example \
@@ -195,19 +195,19 @@ conda run -n sd3 python -m saga classification-eval \
   --dry-run
 ```
 
-The generated `classification_evaluation_commands.sh` trains a baseline model and an augmented model, locates each best checkpoint directory, validates both on the same held-out split, and writes comparable metrics. The project `validate.py` has been patched to include `acc1_color`, `acc1_gender`, and `acc1_article` in structured CSV output; SAGA uses `acc1_article` as the default primary metric.
+The generated `classification_evaluation_commands.sh` trains a baseline model and an augmented model, locates their checkpoint directories, and validates both on the same held-out split. The adapter expects structured CSV metrics; its default primary metric is `acc1_article`, with `top1` as a fallback when supplied by the backend.
 
 ### ObjectDetectionEvaluationSkill
 
-Detection training/evaluation loop for mAP, AP per class, small-object recall, and background/generalization gains.
+Planned extension contract for detection metrics such as mAP and AP per class. This registry entry does not provide an executable training/evaluation loop.
 
 ### SegmentationEvaluationSkill
 
-Segmentation training/evaluation loop for mIoU, Dice, boundary quality, and mask consistency.
+Planned extension contract for segmentation metrics such as mIoU and Dice. This registry entry does not provide an executable training/evaluation loop.
 
-## Feedback Needed
+## Adding A Skill
 
-For each skill, SAGA still needs expert priors from the user:
+Declare the interface, limitations, and planning priors when adding a skill:
 
 ```yaml
 name:
@@ -228,4 +228,4 @@ expected_benefit_prior:
 evaluation:
 ```
 
-The current defaults are deliberately conservative. They should be corrected with project-specific knowledge before SAGA uses them for serious recipe comparison.
+The current defaults are deliberately conservative. They should be corrected with project-specific knowledge before SARSim-Agent uses them for serious recipe comparison.

@@ -382,7 +382,7 @@ def write_quality_artifacts(output_dir: Path | None, report: dict[str, Any]) -> 
 
 def render_quality_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Quality Evaluation",
+        "# SARSim-Agent Quality Evaluation",
         "",
         f"- Status: {report.get('status')}",
         f"- Dry run: {report.get('dry_run')}",

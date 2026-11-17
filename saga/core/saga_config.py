@@ -65,7 +65,7 @@ def default_saga_config() -> dict[str, Any]:
             "retrieval_limit": 5,
         },
         "hardware": {
-            "preferred_conda_env": "sd3",
+            "preferred_conda_env": "local",
             "default_cuda_devices": None,
         },
     }

@@ -1,6 +1,6 @@
 diffusion_lora:
   name: DiffusionLoRAGenerationSkill
-  description: Smoke-test config for qinglong Flux LoRA training through SAGA.
+  description: Smoke-test config for qinglong Flux LoRA training through SARSim-Agent.
   target_count: 1
   prompt_count: 1
   num_repeats: 1
@@ -9,7 +9,7 @@ diffusion_lora:
   strip_generation_args_from_caption: true
   adapter:
     project_root: myproject/qinglong_trainer_29b
-    conda_env: sd3
+    conda_env: local
     default_model_family: flux
     output_root: output
     logging_dir: logs

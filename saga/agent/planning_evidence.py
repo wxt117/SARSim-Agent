@@ -183,7 +183,7 @@ def render_planning_evidence_markdown(evidence: dict[str, Any]) -> str:
     captions = summary.get("metadata_caption") or {}
     balance = summary.get("dataset_balance") or {}
     lines = [
-        "# SAGA Planning Evidence",
+        "# SARSim-Agent Planning Evidence",
         "",
         f"- Dataset: `{evidence.get('dataset_root')}`",
         f"- Dataset config: `{evidence.get('dataset_config')}`",

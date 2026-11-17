@@ -19,7 +19,7 @@ class PackagedConfigTest(unittest.TestCase):
     def test_resolves_installed_share_config_when_cwd_has_no_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             prefix = Path(tmp)
-            installed = prefix / "share" / "saga" / "configs" / "saga.yaml"
+            installed = prefix / "share" / "sarsim-agent" / "configs" / "saga.yaml"
             installed.parent.mkdir(parents=True)
             installed.write_text("saga:\n  execution:\n    default_dry_run: true\n", encoding="utf-8")
             with patch("saga.core.config.sys.prefix", prefix), patch("saga.core.config.Path.exists", autospec=True) as exists:

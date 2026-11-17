@@ -4,6 +4,7 @@ exampledataset/
 runs/
 tmp/
 SAGA_elsevier.pdf
+SARSim-Agent_TAES.pdf
 
 # Python and tooling caches.
 __pycache__/

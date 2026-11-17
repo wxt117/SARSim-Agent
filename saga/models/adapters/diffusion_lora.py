@@ -24,7 +24,7 @@ MODEL_FAMILY_ALIASES = {
 @dataclass
 class DiffusionLoRAAdapterConfig:
     project_root: str = "myproject/qinglong_trainer_29b"
-    conda_env: str = "sd3"
+    conda_env: str = "local"
     default_model_family: str = "flux"
     output_root: str = "output"
     logging_dir: str = "logs"

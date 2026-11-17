@@ -293,7 +293,7 @@ def write_artifacts(output_dir: Path | None, report: dict[str, Any]) -> None:
 
 def render_artifact_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA SAR Artifact Evaluation",
+        "# SARSim-Agent SAR Artifact Evaluation",
         "",
         f"- Status: {report.get('status')}",
         f"- Dry run: {report.get('dry_run')}",

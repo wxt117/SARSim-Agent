@@ -302,7 +302,7 @@ def render_agent_command_markdown(report: dict[str, Any]) -> str:
         artifacts = report.get("skill_report", {}).get("artifacts", {})
         return "\n".join(
             [
-                "# SAGA Agent Command",
+                "# SARSim-Agent Agent Command",
                 "",
                 f"- Status: {report.get('status')}",
                 f"- Dry run: {report.get('dry_run')}",
@@ -318,7 +318,7 @@ def render_agent_command_markdown(report: dict[str, Any]) -> str:
     selection = report["selection"]
     command = report.get("skill_report", {}).get("command") or []
     lines = [
-        "# SAGA Agent Command",
+        "# SARSim-Agent Agent Command",
         "",
         f"- Status: {report.get('status')}",
         f"- Dry run: {report.get('dry_run')}",

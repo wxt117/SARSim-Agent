@@ -132,7 +132,7 @@ def write_artifacts(output: Path, report: dict[str, Any], rows: list[dict[str, A
 def render_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Pseudocolor Skill",
+            "# SARSim-Agent Pseudocolor Skill",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Input: `{report.get('input_dir')}`",

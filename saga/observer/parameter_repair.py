@@ -594,7 +594,7 @@ def build_diagnostic_warnings(evaluation: dict[str, Any], metrics: dict[str, Any
                 "severity": "medium",
                 "metric": "fid_pytorch",
                 "value": fid_pytorch,
-                "message": "Standard FID is high, but SAGA treats it as diagnostic for small SAR batches rather than a direct auto-repair trigger.",
+                "message": "Standard FID is high, but SARSim-Agent treats it as diagnostic for small SAR batches rather than a direct auto-repair trigger.",
             }
         )
     if generated_count is not None and generated_count < 20:
@@ -639,7 +639,7 @@ def step_results_from_execution_report(report: dict[str, Any]) -> dict[str, dict
 
 def render_parameter_repair_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Parameter Repair Plan",
+        "# SARSim-Agent Parameter Repair Plan",
         "",
         f"- Status: {report.get('status')}",
         f"- Source recipe: `{report.get('source_recipe_id')}`",

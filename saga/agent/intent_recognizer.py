@@ -868,7 +868,7 @@ def build_anchor_hint(anchor: str, fields_text: str, source_text: str) -> dict[s
         "validation_required": True,
         "notes": [
             "This is a semantic hint, not a trusted parser.",
-            "SAGA must compile and validate a DatasetFormatSpec before using it for filtering or diagnosis.",
+            "SARSim-Agent must compile and validate a DatasetFormatSpec before using it for filtering or diagnosis.",
         ],
     }
 
@@ -888,7 +888,7 @@ def build_suffix_field_hint(field_text: str, source_text: str) -> dict[str, Any]
         "validation_required": True,
         "notes": [
             "This is a semantic hint, not a trusted parser.",
-            "SAGA must compile and validate a DatasetFormatSpec before using it for filtering or diagnosis.",
+            "SARSim-Agent must compile and validate a DatasetFormatSpec before using it for filtering or diagnosis.",
         ],
     }
 
@@ -993,7 +993,7 @@ def render_intent_markdown(result: dict[str, Any]) -> str:
     intent_spec = result["intent_spec"]
     intent = intent_spec["intent"]
     lines = [
-        "# SAGA Intent Recognition",
+        "# SARSim-Agent Intent Recognition",
         "",
         f"- Mode: {result['recognizer']['mode']}",
         f"- Task: `{intent.get('task')}`",

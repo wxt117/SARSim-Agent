@@ -9,12 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: conda-incubator/setup-miniconda@v3
         with:
           python-version: "3.11"
+          activate-environment: local
+          auto-activate-base: false
       - name: Install
-        run: python -m pip install -e ".[dev]"
+        run: conda run -n local python -m pip install -e ".[dev]"
+      - name: Lint
+        run: conda run -n local ruff check .
       - name: Tests
-        run: python -m pytest
+        run: conda run -n local python -m pytest
+      - name: Installed package
+        run: conda run -n local python scripts/check_installation.py
       - name: Publication checks
-        run: python scripts/check_publication.py
+        run: conda run -n local python scripts/check_publication.py

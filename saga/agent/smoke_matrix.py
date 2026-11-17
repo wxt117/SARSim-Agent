@@ -259,7 +259,7 @@ def wall_time(timestamp: float | None = None) -> str:
 
 def render_smoke_matrix_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Smoke Matrix",
+        "# SARSim-Agent Smoke Matrix",
         "",
         f"- Status: `{report.get('status')}`",
         f"- Cases: {report.get('passed_count')}/{report.get('case_count')} passed",

@@ -25,7 +25,7 @@ class GeoDiffSARSkillConfig:
         "GeoDiff-SAR composite skill: real-image GEFM extraction, FLUX ControlNet training, "
         "3D-model GEFM rendering, and ControlNet inference."
     )
-    conda_env: str = "sd3"
+    conda_env: str = "local"
     qinglong_project_dir: str = "myproject/qinglong_trainer_29b"
     preprocess_dir: str = "myproject/geodiff_components/preprocess3"
     raytracing_dir: str = "myproject/geodiff_components/raytracing"

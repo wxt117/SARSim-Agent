@@ -1,6 +1,6 @@
-# SAGA Dataset Profiler
+# SARSim-Agent Dataset Profiler
 
-`Dataset Profiler` is the first layer of SAGA's agent pipeline. It does not assume a fixed user input layout. Its job is to observe the dataset before any module tries to interpret it.
+`Dataset Profiler` is the first layer of SARSim-Agent's agent pipeline. It does not assume a fixed user input layout. Its job is to observe the dataset before any module tries to interpret it.
 
 ```text
 User request --------> Intent Recognizer
@@ -25,7 +25,7 @@ Four principles define this layer:
 3. LLMs propose semantic mappings; deterministic programs validate facts.
 4. Profiling is progressive: ask when uncertain instead of hallucinating.
 
-The fixed part of SAGA is not the user's directory layout. The fixed part is what SAGA observes and what it must produce internally:
+The fixed part of SARSim-Agent is not the user's directory layout. The fixed part is what SARSim-Agent observes and what it must produce internally:
 
 - `RawDatasetProfile`
 - `IntentSpec`
@@ -73,14 +73,14 @@ can be scanned at Level 0 without assuming what `850`, `20`, `0`, `0.5`, or `X` 
 850 后面的字段依次是下视角、方位角、分辨率、波段。
 ```
 
-then SAGA may create a Level 1 `FormatHint`, but the hint is still not trusted until a `DatasetFormatSpec` is compiled and validated over the dataset.
+then SARSim-Agent may create a Level 1 `FormatHint`, but the hint is still not trusted until a `DatasetFormatSpec` is compiled and validated over the dataset.
 
-## Current MVP
+## Profiling Command
 
-The current MVP command is:
+Run the profiler with:
 
 ```bash
-conda run -n sd3 python -m saga profile-dataset \
+conda run -n local sarsim-agent profile-dataset \
   --root /path/to/user_dataset \
   --request "optional natural-language request and format hint" \
   --output runs/profile/user_dataset
@@ -100,7 +100,7 @@ runs/profile/user_dataset/
   profile_report.md
 ```
 
-`llm_context.json` is intentionally compact. It is the safe object that a future LLM schema-induction module should read instead of traversing the entire raw dataset.
+`llm_context.json` contains compact evidence for LLM-assisted interpretation without traversing the entire raw dataset. Candidate semantics still require deterministic schema validation.
 
 ## DatasetFormatSpec Bridge
 
@@ -125,7 +125,7 @@ validated_dataset_profile.json
 Run it with:
 
 ```bash
-conda run -n sd3 python -m saga bridge-format \
+conda run -n local sarsim-agent bridge-format \
   --profile runs/profile/user_dataset \
   --sample-limit 500
 ```
@@ -143,9 +143,9 @@ runs/profile/user_dataset/
   validated_dataset_profile.json
 ```
 
-This step is useful because later modules should not execute filters such as `depression_angle_deg = 20` just because an LLM or user hint mentioned that field. They should execute only after SAGA can parse the field from actual files and report field coverage.
+This step is useful because later modules should not execute filters such as `depression_angle_deg = 20` just because an LLM or user hint mentioned that field. They should execute only after SARSim-Agent can parse the field from actual files and report field coverage.
 
-For example, if the user says that fields after `850` are depression angle, azimuth, resolution, and band, the bridge compiles a regex parser and validates every sampled file. If coverage is 100% for required fields, the profile is promoted to Level 2. If filenames are only `0_1.jpg` and no mapping is known, validation fails and SAGA asks for a better format hint.
+For example, if the user says that fields after `850` are depression angle, azimuth, resolution, and band, the bridge compiles a regex parser and validates every sampled file. If coverage is 100% for required fields, the profile is promoted to Level 2. If filenames are only `0_1.jpg` and no mapping is known, validation fails and SARSim-Agent asks for a better format hint.
 
 ## Role Split
 

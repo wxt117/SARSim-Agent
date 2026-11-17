@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -460,7 +460,7 @@ def render_pov_scene(
     mesh = render_mesh2(vertices=vertices, faces=faces, object_name=config.object_name)
     color = format_vec(config.material_color)
     lines = [
-        "// SAGA-generated RaySAR POV scene",
+        "// SARSim-Agent-generated RaySAR POV scene",
         f"// Source model: {source_model.as_posix()}",
         f"// Vertex count: {stats['vertex_count']}; face count: {stats['face_count']}",
         "",

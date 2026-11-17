@@ -3,7 +3,7 @@ style_transfer:
   description: Small real-run test config for myproject/stytransfer.
   adapter:
     entrypoint: myproject/stytransfer/style_transfer_general.py
-    conda_env: sd3
+    conda_env: local
     model_path: runwayml/stable-diffusion-v1-5
     device: cuda:0
     image_size: 512

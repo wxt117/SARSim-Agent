@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from saga.core.config import load_mapping, save_json, save_text
+from saga.agent.benefit_evidence import summarize_classification
 from saga.core.jsonl import read_jsonl, write_jsonl
 
 
@@ -155,7 +156,7 @@ def build_policy_summary(matches: list[dict[str, Any]]) -> dict[str, Any]:
             )
             stats["runs"] += 1
             stats["weighted_runs"] = round(float(stats["weighted_runs"]) + weight, 3)
-            if execution.get("status") in {"succeeded", "dry_run"}:
+            if execution.get("status") == "succeeded" and not execution.get("dry_run"):
                 stats["succeeded"] += 1
             if int(quality.get("trigger_count") or 0) > 0:
                 stats["quality_trigger_runs"] += 1
@@ -246,14 +247,14 @@ def add_param_policy_observation(
         )
         stats["runs"] += 1
         stats["weighted_runs"] = round(float(stats["weighted_runs"]) + float(weight), 3)
-        if execution.get("status") in {"succeeded", "dry_run"}:
+        if execution.get("status") == "succeeded" and not execution.get("dry_run"):
             stats["succeeded"] += 1
         if classification.get("verdict") == "improved":
             stats["classification_improved_runs"] += 1
         elif classification.get("verdict") == "regressed":
             stats["classification_regressed_runs"] += 1
         delta = safe_float(classification.get("delta"))
-        if delta is not None:
+        if delta is not None and classification.get("available"):
             stats["classification_deltas"].append(delta)
         if int(quality.get("trigger_count") or 0) > 0:
             stats["quality_trigger_runs"] += 1
@@ -438,6 +439,13 @@ def build_memory_entry(run_path: Path) -> dict[str, Any]:
         duplicate_report=duplicate_report,
         duplicate_step=duplicate_step,
     )
+    if classification_outcome.get("verdict") == "improved" and not benefit_evidence.get("downstream_claim_allowed"):
+        classification_outcome = {
+            **classification_outcome,
+            "available": False,
+            "raw_verdict": "improved",
+            "verdict": "unqualified_task_improvement",
+        }
 
     recipe_id = state.get("recipe_id") or execution.get("recipe_id") or "unknown_recipe"
     dataset_root = state.get("dataset_root") or raw_profile.get("root")
@@ -626,50 +634,11 @@ def extract_classification_outcome(
     classification_step: dict[str, Any],
     evaluator_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    evaluator_report = evaluator_report or {}
-    if evaluator_report:
-        return {
-            "available": evaluator_report.get("baseline") is not None and evaluator_report.get("augmented") is not None,
-            "status": evaluator_report.get("status"),
-            "primary_metric": evaluator_report.get("primary_metric"),
-            "baseline": safe_float(evaluator_report.get("baseline")),
-            "augmented": safe_float(evaluator_report.get("augmented")),
-            "delta": safe_float(evaluator_report.get("delta")),
-            "verdict": evaluator_report.get("verdict") or "unknown",
-            "confidence": evaluator_report.get("confidence"),
-            "leakage_risk": evaluator_report.get("leakage_risk"),
-        }
-    metrics = classification_report.get("metrics") or classification_step.get("metrics") or {}
-    primary = metrics.get("primary") if isinstance(metrics, dict) else {}
-    if not isinstance(primary, dict) or not primary:
-        return {
-            "available": False,
-            "status": classification_report.get("status") or classification_step.get("status"),
-            "reason": "primary_metric_unavailable",
-        }
-    metric = primary.get("metric") or primary.get("name") or "primary"
-    baseline = safe_float(primary.get("baseline"))
-    augmented = safe_float(primary.get("augmented"))
-    delta = safe_float(primary.get("delta"))
-    if delta is None and baseline is not None and augmented is not None:
-        delta = augmented - baseline
-    verdict = primary.get("verdict")
-    if not verdict and delta is not None:
-        if delta > 0:
-            verdict = "improved"
-        elif delta < 0:
-            verdict = "regressed"
-        else:
-            verdict = "unchanged"
-    return {
-        "available": baseline is not None and augmented is not None,
-        "status": classification_report.get("status") or classification_step.get("status"),
-        "primary_metric": metric,
-        "baseline": baseline,
-        "augmented": augmented,
-        "delta": delta,
-        "verdict": verdict or "unknown",
-    }
+    report = evaluator_report or classification_report
+    outcome = summarize_classification(report, classification_step, {}, {})
+    outcome["confidence"] = report.get("confidence")
+    outcome["leakage_risk"] = report.get("leakage_risk")
+    return outcome
 
 
 def apply_data_gates_to_classification_outcome(
@@ -836,7 +805,7 @@ def build_policy_learning_summary(entries: list[dict[str, Any]]) -> dict[str, An
                 },
             )
             row["runs"] += 1
-            if (entry.get("execution") or {}).get("status") == "succeeded":
+            if (entry.get("execution") or {}).get("status") == "succeeded" and not (entry.get("execution") or {}).get("dry_run"):
                 row["succeeded"] += 1
             row["evidence_level_sum"] += evidence_level
             row["max_evidence_level"] = max(row["max_evidence_level"], evidence_level)
@@ -944,7 +913,7 @@ def policy_recommendation(row: dict[str, Any]) -> str:
 
 def render_policy_learning_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Policy Learning",
+        "# SARSim-Agent Policy Learning",
         "",
         f"- Entries: {report.get('entry_count')}",
         f"- Skills: {report.get('skill_count')}",
@@ -972,7 +941,7 @@ def render_policy_learning_markdown(report: dict[str, Any]) -> str:
 
 def render_memory_markdown(entries: list[dict[str, Any]]) -> str:
     lines = [
-        "# SAGA Policy Memory",
+        "# SARSim-Agent Policy Memory",
         "",
         f"- Entries shown: {len(entries)}",
         "",

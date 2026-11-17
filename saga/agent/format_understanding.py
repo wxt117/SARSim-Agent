@@ -32,7 +32,7 @@ def understand_format_with_llm(
             {
                 "role": "system",
                 "content": (
-                    "You analyze arbitrary SAR dataset layouts for SAGA ingestion. "
+                    "You analyze arbitrary SAR dataset layouts for SARSim-Agent ingestion. "
                     "Return compact JSON only. Do not write regex. "
                     "Use path templates with normalized field placeholders."
                 ),
@@ -74,7 +74,7 @@ def build_format_understanding_prompt(
         ],
     }
     return (
-        "SAGA needs to ingest user SAR datasets without forcing a fixed input layout. "
+        "SARSim-Agent needs to ingest user SAR datasets without forcing a fixed input layout. "
         "Your job is semantic understanding only. Do not emit Python regex. "
         "Summarize the visible layout as path templates with placeholders.\n\n"
         "Normalized placeholders may include:\n"

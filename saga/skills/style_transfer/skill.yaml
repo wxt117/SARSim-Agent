@@ -19,7 +19,7 @@ inputs:
 outputs:
   output_dir:
     type: directory
-    description: Stylized images plus SAGA run reports.
+    description: Stylized images plus SARSim-Agent run reports.
 metadata_policy:
   preserves:
     - class
@@ -31,5 +31,5 @@ metadata_policy:
     - payload_style
 notes:
   - The wrapped script supports single images or directories for both content and style.
-  - The SAGA wrapper records command, config, stdout, stderr, and dry-run reports.
+  - The SARSim-Agent wrapper records command, config, stdout, stderr, and dry-run reports.
   - Actual model execution may require local Stable Diffusion weights or network access to HuggingFace.

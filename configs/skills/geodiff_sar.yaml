@@ -1,7 +1,7 @@
 geodiff_sar:
   name: GeoDiffSARSkill
   description: "GeoDiff-SAR composite skill: real-image GEFM extraction, FLUX ControlNet training, 3D-model GEFM rendering, and ControlNet inference."
-  conda_env: sd3
+  conda_env: local
 
   qinglong_project_dir: myproject/qinglong_trainer_29b
   preprocess_dir: myproject/geodiff_components/preprocess3

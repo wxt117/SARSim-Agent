@@ -3,40 +3,40 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from saga.agent.command_router import run_agent_command
-from saga.agent.continuation import continue_agent_run
 from saga.agent.auto_repair import run_bounded_auto_repair
 from saga.agent.benefit_evidence import build_benefit_evidence_report
 from saga.agent.candidate_pilot import build_candidate_recipe_pilot
+from saga.agent.command_router import run_agent_command
+from saga.agent.continuation import continue_agent_run
 from saga.agent.format_inference import infer_format_spec_with_llm
 from saga.agent.format_understanding import understand_format_with_llm
 from saga.agent.intent_recognizer import recognize_request
 from saga.agent.llm_client import LLMConfig
-from saga.agent.planner import run_plan
 from saga.agent.plan_critic import critique_agent_plan
-from saga.agent.runtime import run_agent
+from saga.agent.planner import run_plan
 from saga.agent.run_analysis import compare_agent_runs, explain_agent_run
+from saga.agent.runtime import run_agent
 from saga.agent.smoke_matrix import run_smoke_matrix
 from saga.core.config import load_dataset_config, load_llm_config
-from saga.data.format_builder import build_format_spec
+from saga.core.recipe import SagaRecipe
 from saga.data.format_bridge import compile_and_validate_format_from_profile_dir
+from saga.data.format_builder import build_format_spec
 from saga.data.format_validation import validate_dataset_format
 from saga.data.inspect import inspect_dataset_format
 from saga.data.profile import profile_dataset
 from saga.executor.recipe_executor import execute_recipe
 from saga.exporter import export_augmented_dataset
 from saga.memory import list_memory_entries, record_agent_run_memory
-from saga.observer.parameter_repair import build_parameter_repair_plan
 from saga.observer.distribution import evaluate_distribution
+from saga.observer.parameter_repair import build_parameter_repair_plan
 from saga.observer.quality import evaluate_output_directory
 from saga.observer.repair_policy import build_repair_policy_report
 from saga.observer.sar_artifacts import evaluate_sar_artifacts
-from saga.core.recipe import SagaRecipe
 from saga.skills.background_generation.skill import run_background_generation_skill
-from saga.skills.diagnosis.skill import run_diagnosis
-from saga.skills.diffusion_lora.skill import run_diffusion_lora_generation_skill
 from saga.skills.classification_evaluation.skill import run_classification_evaluation_skill
 from saga.skills.dataset_balancing.skill import run_dataset_balancing_skill
+from saga.skills.diagnosis.skill import run_diagnosis
+from saga.skills.diffusion_lora.skill import run_diffusion_lora_generation_skill
 from saga.skills.evaluation_utils.skill import (
     run_duplicate_near_duplicate_skill,
     run_leakage_check_skill,
@@ -56,7 +56,7 @@ from saga.skills.traditional_augmentation.skill import run_traditional_augmentat
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="saga", description="SAGA SAR data augmentation agent")
+    parser = argparse.ArgumentParser(prog="sarsim-agent", description="SARSim-Agent SAR data framework")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     diagnose = subparsers.add_parser("diagnose", help="Diagnose a user dataset")
@@ -146,7 +146,7 @@ def main() -> None:
 
     agent_run = subparsers.add_parser(
         "agent-run",
-        help="Run SAGA intent/profile/bridge/recipe pipeline from one natural-language request",
+        help="Run SARSim-Agent intent/profile/bridge/recipe pipeline from one natural-language request",
     )
     agent_run.add_argument("--request", required=True, help="Natural-language user request")
     agent_run.add_argument("--output", required=True, help="Output run directory")
@@ -154,7 +154,7 @@ def main() -> None:
     agent_run.add_argument("--config", default=None, help="Optional style transfer skill config")
     agent_run.add_argument("--diffusion-lora-config", default=None, help="Optional diffusion LoRA skill config")
     agent_run.add_argument("--traditional-aug-config", default=None, help="Optional traditional augmentation skill config")
-    agent_run.add_argument("--saga-config", default=None, help="Optional global SAGA policy/config YAML/JSON")
+    agent_run.add_argument("--saga-config", default=None, help="Optional global SARSim-Agent policy/config YAML/JSON")
     agent_run.add_argument("--llm-config", default=None, help="Optional LLM config YAML/JSON for hybrid planner")
     agent_run.add_argument(
         "--use-llm-intent",
@@ -188,7 +188,7 @@ def main() -> None:
     agent_continue.add_argument("--config", default=None, help="Optional style transfer skill config")
     agent_continue.add_argument("--diffusion-lora-config", default=None, help="Optional diffusion LoRA skill config")
     agent_continue.add_argument("--traditional-aug-config", default=None, help="Optional traditional augmentation skill config")
-    agent_continue.add_argument("--saga-config", default=None, help="Optional global SAGA policy/config YAML/JSON")
+    agent_continue.add_argument("--saga-config", default=None, help="Optional global SARSim-Agent policy/config YAML/JSON")
     agent_continue.add_argument("--memory-dir", default="runs/memory", help="Policy memory directory for planner retrieval")
     agent_continue.add_argument("--no-memory", action="store_true", help="Do not retrieve prior policy memory")
     agent_continue.add_argument("--dry-run", action="store_true", help="Generate recipe and commands without running expensive skills")
@@ -275,7 +275,7 @@ def main() -> None:
 
     export_dataset = subparsers.add_parser(
         "export-dataset",
-        help="Package generated outputs as a traceable SAGA augmented dataset",
+        help="Package generated outputs as a traceable SARSim-Agent augmented dataset",
     )
     export_dataset.add_argument("--source", required=True, help="Directory containing generated images")
     export_dataset.add_argument("--output", required=True, help="Augmented dataset export directory")
@@ -301,7 +301,7 @@ def main() -> None:
 
     memory_cmd = subparsers.add_parser(
         "memory",
-        help="Record or list SAGA policy memory entries",
+        help="Record or list SARSim-Agent policy memory entries",
     )
     memory_subparsers = memory_cmd.add_subparsers(dest="memory_command", required=True)
     memory_record = memory_subparsers.add_parser("record", help="Record an existing agent-run directory")
@@ -376,7 +376,7 @@ def main() -> None:
 
     style_transfer = subparsers.add_parser(
         "style-transfer",
-        help="Run the myproject/stytransfer wrapper as a SAGA skill",
+        help="Run the myproject/stytransfer wrapper as a SARSim-Agent skill",
     )
     style_transfer.add_argument("--content", required=True, help="Content image or directory")
     style_transfer.add_argument("--style", required=True, help="Style image or directory")
@@ -386,10 +386,10 @@ def main() -> None:
 
     diffusion_lora = subparsers.add_parser(
         "diffusion-lora",
-        help="Wrap qinglong_trainer text-caption LoRA training and inference as a SAGA skill",
+        help="Wrap qinglong_trainer text-caption LoRA training and inference as a SARSim-Agent skill",
     )
     diffusion_lora.add_argument("--dataset", required=True, help="Directory containing paired images and .txt captions")
-    diffusion_lora.add_argument("--output", required=True, help="Output directory for SAGA skill artifacts")
+    diffusion_lora.add_argument("--output", required=True, help="Output directory for SARSim-Agent skill artifacts")
     diffusion_lora.add_argument("--config", default=None, help="Optional diffusion LoRA skill YAML/JSON config")
     diffusion_lora.add_argument("--model-family", default=None, help="Model family: flux, sd3, or sdxl")
     diffusion_lora.add_argument("--target-count", type=int, default=None, help="Number of generated samples to plan/run")
@@ -407,7 +407,7 @@ def main() -> None:
     )
     geodiff_sar.add_argument("--dataset", default=None, help="Real SAR image/txt dataset used for ControlNet training")
     geodiff_sar.add_argument("--model", default=None, help="3D model used to render inference GEFM conditions")
-    geodiff_sar.add_argument("--output", required=True, help="Output directory for SAGA skill artifacts")
+    geodiff_sar.add_argument("--output", required=True, help="Output directory for SARSim-Agent skill artifacts")
     geodiff_sar.add_argument("--config", default="configs/skills/geodiff_sar.yaml", help="Optional GeoDiff-SAR skill YAML/JSON config")
     geodiff_sar.add_argument("--azimuth-values", default=None, help="Comma-separated target azimuth values, e.g. 0,30,60")
     geodiff_sar.add_argument("--azimuth-start", type=float, default=None, help="Sweep start azimuth in degrees")
@@ -430,10 +430,10 @@ def main() -> None:
 
     traditional_aug = subparsers.add_parser(
         "traditional-augment",
-        help="Run fast SAR-aware traditional augmentation as a SAGA skill",
+        help="Run fast SAR-aware traditional augmentation as a SARSim-Agent skill",
     )
     traditional_aug.add_argument("--dataset", required=True, help="Image dataset root")
-    traditional_aug.add_argument("--output", required=True, help="Output directory for SAGA skill artifacts")
+    traditional_aug.add_argument("--output", required=True, help="Output directory for SARSim-Agent skill artifacts")
     traditional_aug.add_argument("--config", default=None, help="Optional traditional augmentation YAML/JSON config")
     traditional_aug.add_argument("--dataset-config", default=None, help="Optional validated dataset config for metadata filters")
     traditional_aug.add_argument(
@@ -477,7 +477,7 @@ def main() -> None:
     )
     metadata_caption.add_argument("--dataset", required=True, help="Dataset root")
     metadata_caption.add_argument("--output", required=True, help="Output directory")
-    metadata_caption.add_argument("--dataset-config", default=None, help="Optional validated SAGA dataset config")
+    metadata_caption.add_argument("--dataset-config", default=None, help="Optional validated SARSim-Agent dataset config")
     metadata_caption.add_argument("--template", default=None, help="Optional Python format template using metadata fields")
     metadata_caption.add_argument("--mode", choices=["copy", "symlink", "manifest_only"], default="copy", help="How images are staged")
     metadata_caption.add_argument("--overwrite", action="store_true", help="Overwrite existing txt captions in staged output")
@@ -490,7 +490,7 @@ def main() -> None:
     )
     dataset_balancing.add_argument("--dataset", required=True, help="Dataset root")
     dataset_balancing.add_argument("--output", required=True, help="Output directory")
-    dataset_balancing.add_argument("--dataset-config", default=None, help="Optional validated SAGA dataset config")
+    dataset_balancing.add_argument("--dataset-config", default=None, help="Optional validated SARSim-Agent dataset config")
     dataset_balancing.add_argument("--fields", default="class,polarization,azimuth_deg", help="Comma-separated fields to balance")
     dataset_balancing.add_argument("--target-per-bin", type=int, default=None, help="Optional target count per bin")
     dataset_balancing.add_argument("--max-multiplier", type=float, default=3.0, help="Do not recommend more than current_count * max_multiplier")
@@ -498,7 +498,7 @@ def main() -> None:
 
     gan_generation = subparsers.add_parser(
         "gan-generate",
-        help="Wrap myproject/dcgan or myproject/dcgan-cpu as a SAGA GAN generation skill",
+        help="Wrap myproject/dcgan or myproject/dcgan-cpu as a SARSim-Agent GAN generation skill",
     )
     gan_generation.add_argument("--dataset", required=True, help="Training image directory")
     gan_generation.add_argument("--output", required=True, help="Output directory")
@@ -514,7 +514,7 @@ def main() -> None:
 
     background_generation = subparsers.add_parser(
         "background-generate",
-        help="Generate SAR background scenes with packaged segmentation-control weights",
+        help="Generate SAR background scenes with a configured segmentation-control backend",
     )
     background_generation.add_argument("scene_prompt", nargs="*", help="Scene words, e.g. '建筑 水体 道路'")
     background_generation.add_argument("--output", required=True, help="Output directory")
@@ -594,7 +594,7 @@ def main() -> None:
 
     raysar = subparsers.add_parser(
         "raysar-synthesis",
-        help="Run RaySAR/POV-Ray physical SAR simulation as a SAGA skill",
+        help="Run RaySAR/POV-Ray physical SAR simulation as a SARSim-Agent skill",
     )
     raysar.add_argument("--pov-scene", default=None, help="RaySAR-compatible .pov scene")
     raysar.add_argument("--contributions-txt", default=None, help="Existing Contributions.txt for postprocess-only mode")
@@ -642,7 +642,7 @@ def main() -> None:
         "metadata-slice-eval",
         help="Summarize or evaluate results by SAR metadata slices",
     )
-    metadata_slice_eval.add_argument("--dataset-config", required=True, help="Validated SAGA dataset config")
+    metadata_slice_eval.add_argument("--dataset-config", required=True, help="Validated SARSim-Agent dataset config")
     metadata_slice_eval.add_argument("--output", required=True, help="Output directory")
     metadata_slice_eval.add_argument("--fields", default="class,polarization,azimuth_deg,band,resolution_m", help="Comma-separated slice fields")
     metadata_slice_eval.add_argument("--predictions-csv", default=None, help="Optional per-sample predictions CSV")
@@ -677,9 +677,9 @@ def main() -> None:
     classification_eval.add_argument("--baseline-dataset", required=True, help="Baseline/original classification dataset root")
     classification_eval.add_argument("--augmented-dataset", default=None, help="Optional augmented classification dataset root")
     classification_eval.add_argument("--val-dataset", default=None, help="Optional held-out validation dataset root")
-    classification_eval.add_argument("--baseline-dataset-config", default=None, help="Optional SAGA dataset config for baseline labels/metadata")
-    classification_eval.add_argument("--augmented-dataset-config", default=None, help="Optional SAGA dataset config for augmented labels/metadata")
-    classification_eval.add_argument("--val-dataset-config", default=None, help="Optional SAGA dataset config for held-out validation labels/metadata")
+    classification_eval.add_argument("--baseline-dataset-config", default=None, help="Optional SARSim-Agent dataset config for baseline labels/metadata")
+    classification_eval.add_argument("--augmented-dataset-config", default=None, help="Optional SARSim-Agent dataset config for augmented labels/metadata")
+    classification_eval.add_argument("--val-dataset-config", default=None, help="Optional SARSim-Agent dataset config for held-out validation labels/metadata")
     classification_eval.add_argument("--output", required=True, help="Output directory for evaluation artifacts")
     classification_eval.add_argument("--config", default=None, help="Optional classification evaluation YAML/JSON config")
     classification_eval.add_argument("--dry-run", action="store_true", help="Write commands/reports without training")
@@ -687,7 +687,7 @@ def main() -> None:
 
     agent_command = subparsers.add_parser(
         "agent-command",
-        help="Run a natural-language SAGA command through the skill router",
+        help="Run a natural-language SARSim-Agent command through the skill router",
     )
     agent_command.add_argument("--text", required=True, help="Natural-language user command")
     agent_command.add_argument("--output", required=True, help="Output run directory")

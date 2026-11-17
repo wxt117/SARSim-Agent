@@ -61,7 +61,7 @@ def run_llm_intent_recognizer(
             {
                 "role": "system",
                 "content": (
-                    "You are SAGA's intent recognizer. Return only JSON. "
+                    "You are SARSim-Agent's intent recognizer. Return only JSON. "
                     "You may propose intent fields and format hints, but deterministic "
                     "guardrails decide what is trusted."
                 ),
@@ -484,7 +484,7 @@ def render_intent_report(result: dict[str, Any]) -> str:
     guardrail = result.get("guardrail", {})
     notes = result.get("effective_intent_spec", {}).get("llm_intent_notes", {})
     lines = [
-        "# SAGA LLM Intent Recognizer",
+        "# SARSim-Agent LLM Intent Recognizer",
         "",
         f"- Mode: `{result.get('mode')}`",
         f"- Decision: `{guardrail.get('decision')}`",

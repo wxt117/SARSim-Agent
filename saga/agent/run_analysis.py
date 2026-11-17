@@ -328,7 +328,7 @@ def run_rank_score(row: dict[str, Any]) -> float:
 def render_plan_explanation_markdown(explanation: dict[str, Any]) -> str:
     selected = explanation.get("selected") or {}
     lines = [
-        "# SAGA Plan Explanation",
+        "# SARSim-Agent Plan Explanation",
         "",
         f"- Run: `{explanation.get('run_dir')}`",
         f"- Task: `{explanation.get('task')}`",
@@ -359,7 +359,7 @@ def render_plan_explanation_markdown(explanation: dict[str, Any]) -> str:
 
 def render_run_comparison_markdown(comparison: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Run Comparison",
+        "# SARSim-Agent Run Comparison",
         "",
         f"- Run count: {comparison.get('run_count')}",
         "",

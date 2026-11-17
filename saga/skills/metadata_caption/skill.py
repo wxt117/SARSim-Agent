@@ -188,7 +188,7 @@ def write_artifacts(output: Path, report: dict[str, Any], rows: list[dict[str, A
 def render_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Metadata Caption Skill",
+            "# SARSim-Agent Metadata Caption Skill",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Dataset: `{report.get('dataset_root')}`",

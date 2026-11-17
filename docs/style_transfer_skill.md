@@ -1,6 +1,6 @@
-# SAGA StyleTransferSkill
+# SARSim-Agent StyleTransferSkill
 
-`StyleTransferSkill` wraps the existing `myproject/stytransfer` code as a SAGA skill. The original style-transfer implementation remains in place; SAGA adds configuration, command construction, dry-run support, and run reports.
+`StyleTransferSkill` wraps the existing `myproject/stytransfer` code as a SARSim-Agent skill. The original style-transfer implementation remains in place; SARSim-Agent adds configuration, command construction, dry-run support, and run reports.
 
 ## Files
 
@@ -15,7 +15,7 @@
 Use dry-run first to verify paths, config, and command without loading the diffusion model:
 
 ```bash
-conda run -n sd3 python -m saga style-transfer \
+conda run -n local sarsim-agent style-transfer \
   --content myproject/stytransfer/input/cnt \
   --style myproject/stytransfer/input/sty \
   --output runs/style_transfer/example_dry_run \
@@ -37,7 +37,7 @@ runs/style_transfer/example_dry_run/
 To execute the wrapped model, omit `--dry-run`:
 
 ```bash
-conda run -n sd3 python -m saga style-transfer \
+conda run -n local sarsim-agent style-transfer \
   --content myproject/stytransfer/input/cnt \
   --style myproject/stytransfer/input/sty \
   --output runs/style_transfer/example_run \
@@ -54,7 +54,7 @@ The default config is:
 style_transfer:
   adapter:
     entrypoint: myproject/stytransfer/style_transfer_general.py
-    conda_env: sd3
+    conda_env: local
     model_path: runwayml/stable-diffusion-v1-5
     device: cuda:0
     image_size: 512

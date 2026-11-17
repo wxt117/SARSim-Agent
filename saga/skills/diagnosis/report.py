@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from statistics import median
-from typing import Any, Iterable
+from typing import Any
 
 from saga.core.protocol import SagaSample, UNKNOWN
 
@@ -203,7 +203,7 @@ def format_number(value: float) -> str:
 def render_markdown(report: dict[str, Any]) -> str:
     summary = report["summary"]
     lines = [
-        f"# SAGA Dataset Diagnosis: {report['dataset_id']}",
+        f"# SARSim-Agent Dataset Diagnosis: {report['dataset_id']}",
         "",
         "## Summary",
         "",

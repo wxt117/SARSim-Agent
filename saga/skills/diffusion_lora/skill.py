@@ -13,7 +13,7 @@ from PIL import Image
 
 from saga.core.config import load_dataset_config, load_mapping, save_json, save_text
 from saga.core.protocol import UNKNOWN
-from saga.data.discovery import is_image, iter_images, natural_key
+from saga.data.discovery import iter_images, natural_key
 from saga.data.loader import load_samples
 from saga.models.adapters.diffusion_lora import (
     DiffusionLoRAAdapter,
@@ -253,7 +253,7 @@ class DiffusionLoRAGenerationSkill:
             else:
                 inference_block_reason = None
                 if train and train_result.get("status") != "succeeded" and not lora_weights:
-                    inference_block_reason = "Training did not succeed, so SAGA did not run LoRA inference."
+                    inference_block_reason = "Training did not succeed, so SARSim-Agent did not run LoRA inference."
                 elif inferred_lora_weights and not Path(inferred_lora_weights).exists():
                     inference_block_reason = f"LoRA weights were not found: {inferred_lora_weights}"
 
@@ -700,16 +700,16 @@ def deterministic_sample_values(values: list[Any], limit: int) -> list[Any]:
 
 
 def sample_matches_filters(metadata: dict[str, Any], filters: dict[str, Any]) -> bool:
-    for field, expected in filters.items():
-        actual = metadata.get(field, UNKNOWN)
+    for metadata_field, expected in filters.items():
+        actual = metadata.get(metadata_field, UNKNOWN)
         if not value_matches(actual, expected):
             return False
     return True
 
 
 def sample_matches_any_filter(metadata: dict[str, Any], filters: dict[str, Any]) -> bool:
-    for field, expected in filters.items():
-        actual = metadata.get(field, UNKNOWN)
+    for metadata_field, expected in filters.items():
+        actual = metadata.get(metadata_field, UNKNOWN)
         if value_matches(actual, expected):
             return True
     return False

@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 @dataclass
 class StyleTransferAdapterConfig:
     entrypoint: str = "myproject/stytransfer/style_transfer_general.py"
-    conda_env: str = "sd3"
+    conda_env: str = "local"
     model_path: str = "runwayml/stable-diffusion-v1-5"
     device: str = "cuda:0"
     image_size: int = 512
@@ -33,7 +33,7 @@ class StyleTransferAdapterConfig:
             raw = raw["adapter"]
         return cls(
             entrypoint=str(raw.get("entrypoint", "myproject/stytransfer/style_transfer_general.py")),
-            conda_env=str(raw.get("conda_env", "sd3")),
+            conda_env=str(raw.get("conda_env", "local")),
             model_path=str(raw.get("model_path", "runwayml/stable-diffusion-v1-5")),
             device=str(raw.get("device", "cuda:0")),
             image_size=int(raw.get("image_size", 512)),

@@ -449,7 +449,7 @@ def render_agent_run_markdown(
     execution_report: dict[str, Any] | None,
 ) -> str:
     lines = [
-        "# SAGA Agent Run",
+        "# SARSim-Agent Agent Run",
         "",
         f"- Request: {state['request']}",
         f"- Dataset root: `{state['dataset_root']}`",
@@ -473,7 +473,7 @@ def render_agent_run_markdown(
         f"- Validated profile: `{state['validated_profile_path']}`",
     ]
     if state.get("saga_config_effective_path"):
-        lines.append(f"- SAGA config: `{state.get('saga_config_effective_path')}`")
+        lines.append(f"- SARSim-Agent config: `{state.get('saga_config_effective_path')}`")
     if state.get("run_provenance_path"):
         lines.append(f"- Run provenance: `{state.get('run_provenance_path')}`")
     if state.get("request_constraints_path"):

@@ -241,7 +241,7 @@ def rank_candidate_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def render_candidate_pilot_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Candidate Recipe Pilot",
+        "# SARSim-Agent Candidate Recipe Pilot",
         "",
         f"- Source run: `{report.get('source_run_dir')}`",
         f"- Candidates: {report.get('candidate_count')}",

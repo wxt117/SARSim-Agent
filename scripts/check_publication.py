@@ -18,10 +18,15 @@ MAX_TRACKED_BYTES = 100 * 1024 * 1024
 
 def tracked_files() -> list[Path]:
     try:
-        output = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, text=False, stderr=subprocess.DEVNULL)
+        output = subprocess.check_output(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+            cwd=ROOT,
+            text=False,
+            stderr=subprocess.DEVNULL,
+        )
     except (OSError, subprocess.CalledProcessError):
         return [path for path in ROOT.rglob("*") if path.is_file() and ".git" not in path.parts]
-    return [ROOT / raw for raw in output.decode().split("\0") if raw]
+    return sorted({ROOT / raw for raw in output.decode().split("\0") if raw and (ROOT / raw).is_file()})
 
 
 def main() -> int:

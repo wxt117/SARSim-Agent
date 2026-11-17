@@ -16,7 +16,7 @@ def resolve_resource_path(path: str | Path) -> Path:
     candidate = Path(path).expanduser()
     if candidate.exists() or candidate.is_absolute():
         return candidate
-    installed = Path(sys.prefix) / "share" / "saga" / candidate
+    installed = Path(sys.prefix) / "share" / "sarsim-agent" / candidate
     return installed if installed.exists() else candidate
 
 

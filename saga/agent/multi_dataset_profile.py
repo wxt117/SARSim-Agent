@@ -176,7 +176,7 @@ def build_alignment_report(datasets: dict[str, Any]) -> dict[str, Any]:
 
 def render_multi_dataset_profile_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Multi-Dataset Profile",
+        "# SARSim-Agent Multi-Dataset Profile",
         "",
         f"- Dataset count: {report.get('dataset_count')}",
         f"- Alignment status: `{(report.get('alignment') or {}).get('status')}`",

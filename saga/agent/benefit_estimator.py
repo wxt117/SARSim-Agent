@@ -425,7 +425,7 @@ def built_in_skill_effect_cards() -> list[SkillEffectCard]:
         SkillEffectCard(
             name="BackgroundGenerationSkill",
             status=status("BackgroundGenerationSkill"),
-            main_goal="Generate SAR background images directly when users need backgrounds; SAGA does not ask users to train background models.",
+            main_goal="Generate SAR background images directly when users need backgrounds; SARSim-Agent does not ask users to train background models.",
             supported_tasks=["object_detection", "background_generation", "target_background_composition"],
             input_requirements={"control_condition": True, "gpu": True},
             addresses_dataset_needs={"background_diversity": "very_high", "scene_diversity": "high", "domain_shift": "medium"},
@@ -463,7 +463,7 @@ def built_in_skill_effect_cards() -> list[SkillEffectCard]:
             supported_tasks=["classification", "classification_evaluation"],
             input_requirements={"train_dataset": True, "val_or_test_dataset": True, "gpu": True},
             addresses_dataset_needs={"downstream_evidence": "very_high", "policy_calibration": "very_high"},
-            strengths=["Turns SAGA from generation workflow into task-benefit decision system."],
+            strengths=["Turns SARSim-Agent from generation workflow into task-benefit decision system."],
             weaknesses=["Expensive.", "Needs controlled splits and reproducible training config."],
             risks={"benchmark_leakage": "high", "overfitting_to_validation": "medium"},
             cost=cost("ClassificationEvaluationSkill", runtime="high", gpu_required=True),
@@ -1015,7 +1015,7 @@ def write_plan_utility_report(output_dir: str | Path, report: dict[str, Any]) ->
 
 def render_skill_effect_cards_markdown(payload: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Skill Effect Cards",
+        "# SARSim-Agent Skill Effect Cards",
         "",
         f"- Schema: `{payload.get('schema_version')}`",
         f"- Total cards: {payload.get('summary', {}).get('total')}",
@@ -1043,7 +1043,7 @@ def render_skill_effect_cards_markdown(payload: dict[str, Any]) -> str:
 
 def render_dataset_need_profile_markdown(profile: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Dataset Need Profile",
+        "# SARSim-Agent Dataset Need Profile",
         "",
         f"- Task: `{profile.get('task')}`",
         f"- Total images: {profile.get('total_images')}",
@@ -1064,7 +1064,7 @@ def render_dataset_need_profile_markdown(profile: dict[str, Any]) -> str:
 
 def render_skill_utility_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Skill Utility",
+        "# SARSim-Agent Skill Utility",
         "",
         f"- Task: `{report.get('task')}`",
         "",
@@ -1094,7 +1094,7 @@ def render_skill_utility_markdown(report: dict[str, Any]) -> str:
 
 def render_plan_utility_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Plan Utility Report",
+        "# SARSim-Agent Plan Utility Report",
         "",
         f"- Schema: `{report.get('schema_version')}`",
         f"- Selected plan: `{report.get('selected_plan_id')}`",
@@ -1326,13 +1326,13 @@ def metadata_readiness_score(card: dict[str, Any], bridge_report: dict[str, Any]
         return apply_input_readiness_adjustments(base, card, bridge_report, need_profile)
     coverage = (bridge_report.get("validation") or {}).get("field_coverage") or {}
     scores = []
-    for field in required:
-        if field == "filter_fields":
+    for metadata_field in required:
+        if metadata_field == "filter_fields":
             scores.append(1.0 if bridge_report.get("valid") else 0.0)
-        elif field == "azimuth_deg":
+        elif metadata_field == "azimuth_deg":
             scores.append(max(field_coverage(coverage, "azimuth_deg"), field_coverage(coverage, "azimuth_angle"), field_coverage(coverage, "azimuth")))
         else:
-            scores.append(field_coverage(coverage, field))
+            scores.append(field_coverage(coverage, metadata_field))
     base = sum(scores) / len(scores) if scores else 0.5
     return apply_input_readiness_adjustments(base, card, bridge_report, need_profile)
 

@@ -141,7 +141,7 @@ def check_selected_plan(augmentation_plan: dict[str, Any], recipe: dict[str, Any
             finding(
                 "high",
                 "selected_skill_not_executable",
-                "Selected skill is not executable in the current SAGA registry.",
+                "Selected skill is not executable in the current SARSim-Agent registry.",
                 evidence={"skill": selected.get("skill"), "status": selected.get("status")},
             )
         )
@@ -348,7 +348,7 @@ def count_severities(findings: list[dict[str, Any]]) -> dict[str, int]:
 
 def render_plan_critic_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Plan Critic",
+        "# SARSim-Agent Plan Critic",
         "",
         f"- Status: `{report.get('status')}`",
         f"- Selected skill: `{(report.get('selected_plan') or {}).get('skill')}`",

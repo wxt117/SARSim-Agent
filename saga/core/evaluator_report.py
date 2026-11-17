@@ -38,7 +38,7 @@ def build_evaluator_report(
         "issues": issues or [],
         "artifacts": artifacts or {},
         "notes": [
-            "EvaluatorReport is the task-level evidence protocol used by SAGA policy memory.",
+            "EvaluatorReport is the task-level evidence protocol used by SARSim-Agent policy memory.",
             "Dry-run reports prepare protocols and commands but do not claim downstream benefit.",
         ],
     }

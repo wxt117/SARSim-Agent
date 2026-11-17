@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
 from saga.core.config import load_mapping, save_json, save_text
+from saga.observer.coverage import measure_metadata_coverage
 
 
 BENEFIT_EVIDENCE_VERSION = "saga_benefit_evidence_v1"
@@ -23,6 +25,7 @@ def build_benefit_evidence_report(
     augmentation_plan = load_optional_mapping(run_path / "augmentation_plan.json")
 
     summaries = summarize_execution_evidence(execution)
+    summaries["coverage"] = measure_metadata_coverage(recipe, summaries["export"]) if not execution.get("dry_run") else {"available": False, "improved": False}
     level, label, reasons = infer_evidence_level(
         state=state,
         execution=execution,
@@ -140,39 +143,41 @@ def infer_evidence_level(
         return 1, "dry_run_plan_evidence", reasons
 
     level = 1
-    label = "generated_without_evaluation"
+    label = "insufficient_output_evidence"
     generation_count = generated_count(summaries)
     if generation_count > 0:
-        level = 2
         label = "generated_quality_screen_pending"
         reasons.append(f"Generated/exported image count is {generation_count}.")
     quality = summaries["quality"]
     sar = summaries["sar_artifacts"]
-    if observer_passed(quality) and observer_passed_or_unavailable(sar):
-        level = max(level, 2)
+    quality_passed = generation_count > 0 and observer_passed(quality) and observer_passed_or_unavailable(sar)
+    if quality_passed:
+        level = 2
         label = "quality_gate_passed"
         reasons.append("Quality/SAR artifact observers did not raise blocking triggers.")
     distribution = summaries["distribution"]
     duplicates = summaries["duplicates"]
     leakage = summaries["leakage"]
     if (
-        observer_passed_or_unavailable(quality)
+        quality_passed
         and observer_passed_or_unavailable(sar)
         and observer_passed_or_unavailable(distribution)
         and int(duplicates.get("pair_count") or 0) == 0
         and int(leakage.get("trigger_count") or 0) == 0
-        and (distribution.get("available") or duplicates.get("available") or leakage.get("available"))
+        and all(observer_passed_or_unavailable(probe) for probe in (duplicates, leakage))
+        and (observer_passed(sar) or observer_passed(distribution) or observer_passed(duplicates) or observer_passed(leakage))
     ):
         level = max(level, 3)
         label = "lightweight_probe_passed"
         reasons.append("Lightweight probes did not show distribution, duplicate, or leakage blockers.")
-    if metadata_coverage_improved(recipe, summaries):
+    if level >= 3 and (summaries.get("coverage") or {}).get("improved"):
         level = max(level, 4)
         label = "metadata_or_slice_coverage_improved"
-        reasons.append("Recipe/export evidence indicates metadata or slice coverage support.")
+        reasons.append("Observed baseline and exported metadata show a measured coverage or class-balance improvement.")
     classification = summaries["classification"]
     if classification.get("available"):
-        if classification.get("verdict") == "improved" and not classification.get("invalidated_by_data_gate"):
+        observers_valid = all(observer_passed_or_unavailable(probe) for probe in (quality, sar, distribution, duplicates, leakage))
+        if classification.get("verdict") == "improved" and observers_valid and not classification.get("invalidated_by_data_gate"):
             level = 5
             label = "downstream_task_improved"
             reasons.append("Downstream classification evaluator reports improvement and data gates did not invalidate it.")
@@ -180,9 +185,7 @@ def infer_evidence_level(
             level = min(level, 3)
             label = "downstream_result_invalidated_by_data_gate"
             reasons.append("Classification result exists but leakage/duplicate gates invalidated the downstream claim.")
-        else:
-            level = max(level, 4)
-            label = "downstream_task_evaluated_without_improvement"
+        elif classification.get("verdict") != "improved":
             reasons.append("Downstream evaluator ran, but no improvement verdict is available.")
     return level, label, reasons or ["Execution evidence was recorded but no positive gate was identified."]
 
@@ -278,25 +281,29 @@ def summarize_classification(report: dict[str, Any], step: dict[str, Any], leaka
     duplicates = duplicates or {}
     metrics = report.get("metrics") or step.get("metrics") or {}
     primary = metrics.get("primary") if isinstance(metrics, dict) else {}
-    baseline = safe_float(report.get("baseline") or (primary or {}).get("baseline"))
-    augmented = safe_float(report.get("augmented") or (primary or {}).get("augmented"))
-    delta = safe_float(report.get("delta") or (primary or {}).get("delta"))
-    if delta is None and baseline is not None and augmented is not None:
-        delta = augmented - baseline
+    baseline = safe_float(report.get("baseline") if report.get("baseline") is not None else (primary or {}).get("baseline"))
+    augmented = safe_float(report.get("augmented") if report.get("augmented") is not None else (primary or {}).get("augmented"))
+    delta = augmented - baseline if baseline is not None and augmented is not None else None
     verdict = report.get("verdict") or (primary or {}).get("verdict")
-    if not verdict and delta is not None:
+    if delta is not None:
         verdict = "improved" if delta > 0 else "regressed" if delta < 0 else "unchanged"
     leakage_trigger_count = safe_int(leakage.get("trigger_count")) or 0
     duplicate_pair_count = safe_int(duplicates.get("pair_count")) or 0
-    invalidated = leakage_trigger_count > 0 or duplicate_pair_count > 0
+    invalidated = (
+        leakage_trigger_count > 0 or duplicate_pair_count > 0
+        or report.get("leakage_risk") == "high"
+        or any(issue.get("severity") == "high" for issue in report.get("issues") or [])
+    )
+    status = report.get("status") or step.get("status")
+    measured = status in {"succeeded", "passed", "warning"} and not report.get("dry_run") and not step.get("dry_run")
     return {
-        "available": bool(report or step) and baseline is not None and augmented is not None,
-        "status": report.get("status") or step.get("status"),
+        "available": measured and baseline is not None and augmented is not None,
+        "status": status,
         "primary_metric": report.get("primary_metric") or (primary or {}).get("metric"),
         "baseline": baseline,
         "augmented": augmented,
         "delta": delta,
-        "verdict": "invalidated_by_data_gate" if invalidated and verdict else verdict,
+        "verdict": ("invalidated_by_data_gate" if invalidated else verdict) if measured else None,
         "raw_verdict": verdict,
         "invalidated_by_data_gate": invalidated,
         "data_gates": {
@@ -308,7 +315,7 @@ def summarize_classification(report: dict[str, Any], step: dict[str, Any], leaka
 
 def render_benefit_evidence_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Benefit Evidence Report",
+        "# SARSim-Agent Benefit Evidence Report",
         "",
         f"- Run: `{report.get('run_dir')}`",
         f"- Task: `{report.get('task')}`",
@@ -324,7 +331,7 @@ def render_benefit_evidence_markdown(report: dict[str, Any]) -> str:
         lines.append(f"- {reason}")
     lines.extend(["", "## Probe Summary", ""])
     summaries = report.get("summaries") or {}
-    for key in ("quality", "distribution", "sar_artifacts", "leakage", "duplicates", "classification", "export"):
+    for key in ("quality", "distribution", "sar_artifacts", "leakage", "duplicates", "coverage", "classification", "export"):
         value = summaries.get(key) or {}
         lines.append(f"- `{key}`: `{compact_summary(value)}`")
     risks = report.get("risks") or []
@@ -365,6 +372,7 @@ def is_generation_step(step: dict[str, Any]) -> bool:
         "PseudocolorSkill",
         "BackgroundGenerationSkill",
         "GeoDiffSARSkill",
+        "TargetBackgroundCompositionSkill",
         "RaySARSynthesisSkill",
         "RaySARSweepSynthesisSkill",
     }
@@ -373,7 +381,11 @@ def is_generation_step(step: dict[str, Any]) -> bool:
 def observer_passed(summary: dict[str, Any]) -> bool:
     if not summary.get("available"):
         return False
-    return int(summary.get("trigger_count") or 0) == 0 and str(summary.get("status")) not in {"failed", "blocked"}
+    return (
+        int(summary.get("trigger_count") or 0) == 0
+        and int(summary.get("pair_count") or 0) == 0
+        and str(summary.get("status")) in {"passed", "succeeded", "warning"}
+    )
 
 
 def observer_passed_or_unavailable(summary: dict[str, Any]) -> bool:
@@ -390,13 +402,6 @@ def generated_count(summaries: dict[str, Any]) -> int:
     for step in (summaries.get("execution") or {}).get("generation_steps") or []:
         total += safe_int(step.get("image_count")) or 0
     return total
-
-
-def metadata_coverage_improved(recipe: dict[str, Any], summaries: dict[str, Any]) -> bool:
-    task = recipe.get("task")
-    if task in {"diffusion_lora_generation", "traditional_augmentation", "gan_generation"}:
-        return generated_count(summaries) > 0 and (summaries.get("export") or {}).get("manifest_count") is not None
-    return False
 
 
 def downstream_evidence_requested(state: dict[str, Any], recipe: dict[str, Any]) -> bool:
@@ -444,7 +449,8 @@ def safe_float(value: Any) -> float | None:
     try:
         if value is None:
             return None
-        return float(value)
+        number = float(value)
+        return number if math.isfinite(number) else None
     except (TypeError, ValueError):
         return None
 

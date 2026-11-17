@@ -145,7 +145,7 @@ def write_plan_verification(output_dir: str | Path, report: dict[str, Any]) -> N
 
 def render_plan_verification_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Plan Verification",
+        "# SARSim-Agent Plan Verification",
         "",
         f"- Status: {report.get('status')}",
         f"- Task: `{report.get('task')}`",

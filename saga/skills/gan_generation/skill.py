@@ -161,7 +161,7 @@ def set_text(parent: ET.Element, name: str, value: str) -> None:
 def render_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA GAN Generation Skill",
+            "# SARSim-Agent GAN Generation Skill",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Variant: `{report.get('variant')}`",

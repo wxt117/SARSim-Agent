@@ -4,7 +4,7 @@ import csv
 import hashlib
 import itertools
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -254,7 +254,7 @@ def normalized_value(value: Any) -> str:
 def render_metadata_slice_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Per-Metadata Slice Evaluation",
+            "# SARSim-Agent Per-Metadata Slice Evaluation",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Samples: {report.get('sample_count')}",
@@ -268,7 +268,7 @@ def render_metadata_slice_report(report: dict[str, Any]) -> str:
 def render_leakage_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Leakage Check",
+            "# SARSim-Agent Leakage Check",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Trigger count: {report.get('trigger_count')}",
@@ -281,7 +281,7 @@ def render_leakage_report(report: dict[str, Any]) -> str:
 def render_duplicate_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Duplicate / Near-Duplicate Check",
+            "# SARSim-Agent Duplicate / Near-Duplicate Check",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Images: {report.get('image_count')}",

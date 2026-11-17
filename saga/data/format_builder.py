@@ -47,7 +47,7 @@ def build_format_spec(
                 "version": "saga_format_spec_v1",
                 "description": body.get(
                     "summary",
-                    "Generated from SAGA format understanding. Validate before diagnosis.",
+                    "Generated from SARSim-Agent format understanding. Validate before diagnosis.",
                 ),
                 "rules": rules,
                 "fallback": body.get("fallback") or {"class_from_parent": True},

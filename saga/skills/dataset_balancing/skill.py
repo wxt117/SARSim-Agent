@@ -145,7 +145,7 @@ def normalized_value(value: Any) -> str:
 def render_report(report: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "# SAGA Dataset Balancing Skill",
+            "# SARSim-Agent Dataset Balancing Skill",
             "",
             f"- Status: `{report.get('status')}`",
             f"- Dataset: `{report.get('dataset_root')}`",

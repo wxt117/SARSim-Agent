@@ -76,7 +76,7 @@ def build_augmentation_plan(
         "memory_policy_summary": memory_context.get("policy_summary", {}),
         "alignment": multi_dataset_profile.get("alignment", {}),
         "notes": [
-            "This is SAGA's deterministic task-specific augmentation planner.",
+            "This is SARSim-Agent's deterministic task-specific augmentation planner.",
             "It compares candidate augmentation strategies using dataset needs, request constraints, skill utility, and policy memory.",
             "LLM planner may use this as evidence, but execution still compiles through deterministic recipes.",
         ],
@@ -859,7 +859,6 @@ def expected_benefits(name: str) -> list[str]:
         "RaySARSweepSynthesisSkill": ["physical interpretability", "controlled multi-view target coverage", "scattering-layer maps by azimuth"],
         "GeoDiffSARSkill": ["high-quality sparse azimuth completion", "physical-prior consistency"],
         "GaussianSplattingCompletionSkill": ["fast sparse-view completion", "low-memory novel-view expansion"],
-        "GaussianSplattingCompletionSkill": ["fast sparse-view completion", "low-memory novel-view expansion"],
         "ClassificationEvaluationSkill": ["downstream evidence", "policy memory calibration"],
     }
     return mapping.get(name, ["candidate augmentation benefit"])
@@ -878,7 +877,6 @@ def risks(name: str) -> list[str]:
         "RaySARSweepSynthesisSkill": ["requires a valid 3D model", "runtime scales with view count", "real-synthetic domain gap"],
         "GeoDiffSARSkill": ["requires 3D/physical prior", "high runtime and integration cost"],
         "GaussianSplattingCompletionSkill": ["weaker SAR physics than GeoDiff-SAR", "reconstruction artifacts"],
-        "GaussianSplattingCompletionSkill": ["weaker SAR physics than GeoDiff-SAR", "reconstruction artifacts"],
         "ClassificationEvaluationSkill": ["expensive", "needs leakage-safe split"],
     }
     return mapping.get(name, ["requires validation"])
@@ -886,7 +884,7 @@ def risks(name: str) -> list[str]:
 
 def render_augmentation_plan_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Augmentation Plan",
+        "# SARSim-Agent Augmentation Plan",
         "",
         f"- Selected plan: `{report.get('selected_plan_id')}`",
         f"- Selected skill: `{report.get('selected_skill')}`",

@@ -74,7 +74,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
             limitations=[
                 "No ControlNet.",
                 "No GeoDiff-SAR physical prior.",
-                "If no txt captions exist, SAGA needs validated metadata to stage metadata-derived captions.",
+                "If no txt captions exist, SARSim-Agent needs validated metadata to stage metadata-derived captions.",
             ],
         ),
         SkillSpec(
@@ -187,7 +187,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
         SkillSpec(
             name="ClassificationEvaluationSkill",
             status="executable",
-            description="SAGA standard downstream classification evaluator: adapts datasets into the referenced timm multi-label project, runs baseline-vs-augmented training/validation, and reports comparable metrics.",
+            description="SARSim-Agent standard downstream classification evaluator: adapts datasets into the referenced timm multi-label project, runs baseline-vs-augmented training/validation, and reports comparable metrics.",
             task_types=["classification", "classification_evaluation"],
             input_contract={
                 "baseline_dataset": "classification_dataset_or_saga_export",
@@ -198,7 +198,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
             cost={"gpu_required": True, "runtime": "high"},
             safety={"default_dry_run": True, "requires_run_flag": True, "requires_controlled_split": True},
             limitations=[
-                "Uses the referenced project head names article/color/gender; SAGA maps SAR class to article by default.",
+                "Uses the referenced project head names article/color/gender; SARSim-Agent maps SAR class to article by default.",
                 "Real downstream claims require running the generated train/validation protocol on a stable held-out split.",
             ],
         ),
@@ -333,7 +333,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
         SkillSpec(
             name="BackgroundGenerationSkill",
             status="executable",
-            description="Generate SAR background scenes directly with the packaged segmentation-controlled FLUX ControlNet model and trained weights.",
+            description="Generate SAR background scenes through a configured segmentation-controlled FLUX ControlNet backend.",
             task_types=["background_generation", "target_background_composition"],
             input_contract={"scene_prompt": "natural_language_scene_description", "segment_control_bank": "packaged_control_index"},
             output_contract={
@@ -346,7 +346,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
             safety={"default_dry_run": True, "requires_run_flag": True, "does_not_train_user_model": True},
             limitations=[
                 "This skill generates background/scene assets, not default target-chip classification augmentation.",
-                "It uses the packaged trained weights under myproject/scene_gen_segment_large and does not train user background models.",
+                "Configure project and inference weight paths in the background-generation adapter; this interface does not train a background model.",
                 "Backgrounds need composition/detection or task-specific evaluation before claiming downstream benefit.",
             ],
         ),
@@ -417,7 +417,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
             description="Physics-based SAR simulation adapter around RaySAR/POV-Ray contribution rendering and Python map post-processing.",
             task_types=["raysar_synthesis", "physics_simulation", "target_generation", "sparse_azimuth_completion"],
             input_contract={
-                "pov_scene": "RaySAR-compatible .pov scene with target geometry; SAGA can auto-enable SAR_Output_Data and SAR_Intersection",
+                "pov_scene": "RaySAR-compatible .pov scene with target geometry; SARSim-Agent can auto-enable SAR_Output_Data and SAR_Intersection",
                 "simulation_parameters": "parameters.txt or parameter override dict with pixel spacing, bounce level, range direction, and angle settings",
                 "adapted_povray": "optional compiled RaySAR POV-Ray executable for rendering contributions",
                 "contributions_txt": "optional existing contributions.txt for postprocess-only mode",
@@ -427,7 +427,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
             safety={"requires_physical_scene_assets": True, "postprocess_only_without_adapted_povray": True, "domain_gap_warning": True},
             limitations=[
                 "Primary executable input is a RaySAR-compatible .pov scene; common 3D mesh assets should be compiled first by ModelToPOVSceneCompilerSkill.",
-                "Full synthesis needs adapted POV-Ray; SAGA can compile the bundled RaySAR source on Linux when dependencies are present.",
+                "Full synthesis needs adapted POV-Ray; SARSim-Agent can compile source from the configured RaySAR checkout on Linux when dependencies are present.",
                 "Synthetic maps are physically interpretable but can have a real-to-synthetic domain gap.",
                 "RaySAR is registered as a physics simulation skill, not a default classification augmentation skill.",
             ],
@@ -549,7 +549,7 @@ def built_in_skill_specs() -> list[SkillSpec]:
         SkillSpec(
             name="CompareRunsSkill",
             status="executable",
-            description="Compare multiple SAGA runs by planner choice, observers, export, and evaluator outcomes.",
+            description="Compare multiple SARSim-Agent runs by planner choice, observers, export, and evaluator outcomes.",
             task_types=["all"],
             input_contract={"run_dirs": "list"},
             output_contract={"run_comparison": "json"},
@@ -622,7 +622,7 @@ def save_skill_registry(output_dir: str | Path) -> dict[str, Any]:
 
 def render_skill_registry_markdown(payload: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Skill Registry",
+        "# SARSim-Agent Skill Registry",
         "",
         f"- Schema: `{payload.get('schema_version')}`",
         f"- Total skills: {payload.get('summary', {}).get('total')}",

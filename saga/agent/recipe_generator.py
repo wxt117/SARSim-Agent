@@ -792,7 +792,7 @@ def generate_geodiff_sar_recipe(
             "notes": [
                 "GeoDiff-SAR is selected for high-quality sparse-azimuth completion or physical-prior target generation.",
                 "The skill composes real-image GEFM extraction, 3D-model GEFM rendering, ControlNet training, and ControlNet inference.",
-                "Downstream task benefit must still be validated by SAGA observers or an explicit downstream evaluator.",
+                "Downstream task benefit must still be validated by SARSim-Agent observers or an explicit downstream evaluator.",
             ],
         },
     )
@@ -2230,6 +2230,23 @@ def maybe_append_classification_evaluation_step(
     baseline_dataset_config: str | None = None,
     classification_eval_config: str | Path | None = None,
 ) -> None:
+    gate_dir = output_dir.parent / "data_gates"
+    if not any(step.id == "duplicate_check" for step in steps):
+        steps.append(
+            RecipeStep(
+                id="duplicate_check",
+                skill="DuplicateNearDuplicateSkill",
+                depends_on=[augmented_from_step],
+                params={
+                    "input_from_step": augmented_from_step,
+                    "output_dir": (gate_dir / "duplicate_check").as_posix(),
+                    "sample_limit": 5000,
+                    "hash_size": 16,
+                    "hamming_threshold": 6,
+                },
+                description="Measure duplicate and near-duplicate outputs for the generated dataset.",
+            )
+        )
     goals = set(intent.get("goals") or [])
     if "downstream_benefit_validation" not in goals:
         return
@@ -2237,7 +2254,6 @@ def maybe_append_classification_evaluation_step(
         return
     if any(step.id == "evaluate_classification" for step in steps):
         return
-    gate_dir = output_dir.parent / "data_gates"
     steps.append(
         RecipeStep(
             id="leakage_check",
@@ -2246,25 +2262,11 @@ def maybe_append_classification_evaluation_step(
             params={
                 "baseline_dataset": baseline_dataset,
                 "augmented_from_step": augmented_from_step,
+                "val_dataset": intent.get("val_dataset"),
                 "output_dir": (gate_dir / "leakage_check").as_posix(),
                 "sample_limit": 20000,
             },
             description="Check leakage between original and exported augmented data before downstream classification evaluation.",
-        )
-    )
-    steps.append(
-        RecipeStep(
-            id="duplicate_check",
-            skill="DuplicateNearDuplicateSkill",
-            depends_on=[augmented_from_step],
-            params={
-                "input_from_step": augmented_from_step,
-                "output_dir": (gate_dir / "duplicate_check").as_posix(),
-                "sample_limit": 5000,
-                "hash_size": 16,
-                "hamming_threshold": 6,
-            },
-            description="Check duplicates and near-duplicates in the exported augmented data before recording classifier benefit.",
         )
     )
     steps.append(
@@ -2274,6 +2276,7 @@ def maybe_append_classification_evaluation_step(
             depends_on=["leakage_check", "duplicate_check"],
             params={
                 "baseline_dataset": baseline_dataset,
+                "val_dataset": intent.get("val_dataset"),
                 "augmented_from_step": augmented_from_step,
                 "baseline_dataset_config": baseline_dataset_config,
                 "augmented_dataset_config": None,

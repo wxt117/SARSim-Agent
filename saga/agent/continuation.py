@@ -99,7 +99,7 @@ def load_questions(run_path: Path) -> list[str]:
 def build_continued_request(original_request: str, questions: list[str], answer: str) -> str:
     parts = [original_request.strip()]
     if questions:
-        parts.append("SAGA 此前需要澄清的问题：")
+        parts.append("SARSim-Agent 此前需要澄清的问题：")
         parts.extend(f"- {question}" for question in questions)
     parts.append("用户补充说明：")
     parts.append(answer.strip())

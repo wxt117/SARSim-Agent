@@ -72,7 +72,7 @@ def spread_sample(paths: list[Path], limit: int) -> list[Path]:
 
 def render_inspection_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Dataset Format Inspection",
+        "# SARSim-Agent Dataset Format Inspection",
         "",
         f"- Root: {report['root']}",
         f"- Total images: {report['total_images']}",
@@ -118,7 +118,7 @@ def build_format_spec_prompt(
         ],
     }
     return (
-        "You are configuring SAGA dataset ingestion. "
+        "You are configuring SARSim-Agent dataset ingestion. "
         "Given the user's dataset description and sampled paths, infer a DatasetFormatSpec. "
         "Return only JSON. Use Python regular expressions with named groups. "
         "Do not infer fields that are neither visible in the paths/text nor stated by the user.\n\n"

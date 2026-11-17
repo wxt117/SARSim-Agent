@@ -18,6 +18,6 @@ raysar:
   provide_minimal_includes: true
   postprocess: true
   make_jobs: 2
-  build_compiled_by: SAGA RaySAR skill
+  build_compiled_by: SARSim-Agent RaySAR skill
   extra_library_paths: []
   domain_gap_warning: true

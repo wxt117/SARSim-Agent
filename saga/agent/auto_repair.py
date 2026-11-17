@@ -145,7 +145,7 @@ def summarize_evidence(report: dict[str, Any]) -> dict[str, Any]:
 def render_auto_repair_markdown(report: dict[str, Any]) -> str:
     repair = report.get("repair_plan") or {}
     lines = [
-        "# SAGA Bounded Auto Repair",
+        "# SARSim-Agent Bounded Auto Repair",
         "",
         f"- Status: `{report.get('status')}`",
         f"- Source run: `{report.get('source_run_dir')}`",

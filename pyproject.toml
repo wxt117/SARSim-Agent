@@ -1,21 +1,23 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "saga-sar"
+name = "sarsim-agent"
 version = "0.1.0"
-description = "Schema-grounded, evidence-aware agent framework for SAR data generation and augmentation"
+description = "Task-driven and quality-assured agent framework for SAR data simulation and generation"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.13"
 license = "MIT"
 license-files = ["LICENSE"]
+
 authors = [
   {name = "Xuanting Wu"},
   {name = "Fan Zhang"},
   {name = "Fei Ma"},
   {name = "Ling Guan"},
   {name = "Guochun Ma"},
+  {name = "Deliang Xiang"},
   {name = "Yongsheng Zhou"},
 ]
 keywords = ["synthetic-aperture-radar", "SAR", "data-augmentation", "agents", "dataset-profiling"]
@@ -33,9 +35,13 @@ dependencies = [
   "scipy>=1.10",
 ]
 
+[project.urls]
+Repository = "https://github.com/wxt117/SARSim-Agent"
+
 [project.optional-dependencies]
 dev = [
-  "build>=1.2",
+  "setuptools>=77",
+  "wheel",
   "pytest>=7.4",
   "ruff>=0.6",
 ]
@@ -46,20 +52,21 @@ plots = [
 ]
 
 [project.scripts]
+sarsim-agent = "saga.cli:main"
 saga = "saga.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["saga*"]
 
 [tool.setuptools.data-files]
-"share/saga/configs" = ["configs/saga.yaml"]
-"share/saga/configs/datasets" = ["configs/datasets/*.yaml"]
-"share/saga/configs/format_specs" = ["configs/format_specs/*.yaml"]
-"share/saga/configs/llm" = ["configs/llm/*.yaml"]
-"share/saga/configs/requests" = ["configs/requests/*.yaml"]
-"share/saga/configs/skills" = ["configs/skills/*.yaml"]
-"share/saga/configs/smoke" = ["configs/smoke/*.yaml"]
-"share/saga/configs/smoke/assets" = ["configs/smoke/assets/*"]
+"share/sarsim-agent/configs" = ["configs/saga.yaml"]
+"share/sarsim-agent/configs/datasets" = ["configs/datasets/*.yaml"]
+"share/sarsim-agent/configs/format_specs" = ["configs/format_specs/*.yaml"]
+"share/sarsim-agent/configs/llm" = ["configs/llm/*.yaml"]
+"share/sarsim-agent/configs/requests" = ["configs/requests/*.yaml"]
+"share/sarsim-agent/configs/skills" = ["configs/skills/*.yaml"]
+"share/sarsim-agent/configs/smoke" = ["configs/smoke/*.yaml"]
+"share/sarsim-agent/configs/smoke/assets" = ["configs/smoke/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -69,3 +76,6 @@ addopts = "-q"
 line-length = 120
 target-version = "py310"
 exclude = ["myproject", "runs", "tmp"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

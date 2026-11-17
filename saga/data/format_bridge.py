@@ -131,7 +131,7 @@ def compile_format_spec_from_profile(
             "name": sanitize_name(name),
             "version": "saga_format_spec_v1",
             "description": (
-                "Compiled by SAGA from RawDatasetProfile and FormatHint. "
+                "Compiled by SARSim-Agent from RawDatasetProfile and FormatHint. "
                 "This spec is only trusted after deterministic validation."
             ),
             "rules": rules,
@@ -311,7 +311,7 @@ def build_bridge_report(
 
 def render_bridge_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA DatasetFormatSpec Bridge",
+        "# SARSim-Agent DatasetFormatSpec Bridge",
         "",
         "This report connects Dataset Profiler output to deterministic format validation.",
         "",

@@ -441,7 +441,7 @@ def build_dataset_card(report: dict[str, Any]) -> dict[str, Any]:
     return {
         "name": f"{report.get('recipe_id')}_augmented",
         "task": report.get("task"),
-        "created_by": "SAGA",
+        "created_by": "SARSim-Agent",
         "schema_version": "saga_augmented_dataset_card_v1",
         "source_dir": report.get("source_dir"),
         "generated_image_count": report.get("generated_image_count"),
@@ -472,7 +472,7 @@ def build_provenance(report: dict[str, Any]) -> dict[str, Any]:
 
 def render_export_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Dataset Export",
+        "# SARSim-Agent Dataset Export",
         "",
         f"- Status: {report.get('status')}",
         f"- Message: {report.get('message')}",

@@ -300,7 +300,7 @@ def actions_for_trigger(name: str) -> list[dict[str, Any]]:
 
 def render_repair_markdown(report: dict[str, Any]) -> str:
     lines = [
-        "# SAGA Repair Policy",
+        "# SARSim-Agent Repair Policy",
         "",
         f"- Status: {report.get('status')}",
         f"- Reason: {report.get('reason')}",
