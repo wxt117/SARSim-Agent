@@ -62,9 +62,9 @@ def build_benefit_evidence_report(
 def summarize_execution_evidence(execution: dict[str, Any]) -> dict[str, Any]:
     steps = execution.get("steps") if isinstance(execution, dict) else []
     steps = steps if isinstance(steps, list) else []
-    quality_step = find_step(steps, "evaluate_outputs")
-    distribution_step = find_step(steps, "evaluate_distribution")
-    sar_step = find_step(steps, "evaluate_sar_artifacts")
+    quality_step = find_step(steps, "evaluate_outputs") or find_step_by_skill(steps, "QualityEvaluationSkill")
+    distribution_step = find_step(steps, "evaluate_distribution") or find_step_by_skill(steps, "DistributionEvaluationSkill")
+    sar_step = find_step(steps, "evaluate_sar_artifacts") or find_step_by_skill(steps, "SARArtifactEvaluationSkill")
     leakage_step = find_step_by_skill(steps, "LeakageCheckSkill")
     duplicate_step = find_step_by_skill(steps, "DuplicateNearDuplicateSkill")
     classification_step = find_step_by_skill(steps, "ClassificationEvaluationSkill")
@@ -104,12 +104,17 @@ def summarize_execution_evidence(execution: dict[str, Any]) -> dict[str, Any]:
         "leakage": {
             "available": bool(leakage_step or leakage_report),
             "status": leakage_report.get("status") or leakage_step.get("status"),
+            "step_status": leakage_step.get("status"),
+            "dry_run": bool(leakage_report.get("dry_run") or leakage_step.get("dry_run")),
             "trigger_count": safe_int(leakage_report.get("trigger_count") or leakage_step.get("trigger_count")) or 0,
             "overlap_count": leakage_overlap_count(leakage_report),
         },
         "duplicates": {
             "available": bool(duplicate_step or duplicate_report),
             "status": duplicate_report.get("status") or duplicate_step.get("status"),
+            "step_status": duplicate_step.get("status"),
+            "dry_run": bool(duplicate_report.get("dry_run") or duplicate_step.get("dry_run")),
+            "errors": duplicate_report.get("errors") or [],
             "pair_count": safe_int(duplicate_report.get("pair_count") or duplicate_step.get("pair_count")) or 0,
             "hamming_threshold": duplicate_report.get("hamming_threshold"),
         },
@@ -176,7 +181,9 @@ def infer_evidence_level(
         reasons.append("Observed baseline and exported metadata show a measured coverage or class-balance improvement.")
     classification = summaries["classification"]
     if classification.get("available"):
-        observers_valid = all(observer_passed_or_unavailable(probe) for probe in (quality, sar, distribution, duplicates, leakage))
+        required = {"quality": quality, "duplicates": duplicates, "leakage": leakage}
+        unverified = [name for name, probe in required.items() if not observer_passed(probe)]
+        observers_valid = not unverified and all(observer_passed_or_unavailable(probe) for probe in (sar, distribution))
         if classification.get("verdict") == "improved" and observers_valid and not classification.get("invalidated_by_data_gate"):
             level = 5
             label = "downstream_task_improved"
@@ -187,6 +194,8 @@ def infer_evidence_level(
             reasons.append("Classification result exists but leakage/duplicate gates invalidated the downstream claim.")
         elif classification.get("verdict") != "improved":
             reasons.append("Downstream evaluator ran, but no improvement verdict is available.")
+        if unverified:
+            reasons.append(f"Lv5 requires executed, passed data gates; unverified gates: {', '.join(unverified)}.")
     return level, label, reasons or ["Execution evidence was recorded but no positive gate was identified."]
 
 
@@ -266,6 +275,8 @@ def summarize_observer(step: dict[str, Any], report: dict[str, Any], name: str) 
     return {
         "available": bool(step or report),
         "status": report.get("status") or step.get("status"),
+        "step_status": step.get("status"),
+        "dry_run": bool(report.get("dry_run") or step.get("dry_run")),
         "trigger_count": len(triggers),
         "triggers": triggers[:20],
         "metrics": report.get("metrics") or step.get("metrics") or {},
@@ -295,7 +306,11 @@ def summarize_classification(report: dict[str, Any], step: dict[str, Any], leaka
         or any(issue.get("severity") == "high" for issue in report.get("issues") or [])
     )
     status = report.get("status") or step.get("status")
-    measured = status in {"succeeded", "passed", "warning"} and not report.get("dry_run") and not step.get("dry_run")
+    measured = (
+        status in {"succeeded", "passed", "warning"}
+        and step.get("status") in {None, "succeeded", "passed", "warning"}
+        and not report.get("dry_run") and not step.get("dry_run")
+    )
     return {
         "available": measured and baseline is not None and augmented is not None,
         "status": status,
@@ -384,7 +399,11 @@ def observer_passed(summary: dict[str, Any]) -> bool:
     return (
         int(summary.get("trigger_count") or 0) == 0
         and int(summary.get("pair_count") or 0) == 0
+        and int(summary.get("overlap_count") or 0) == 0
+        and not summary.get("dry_run")
+        and not summary.get("errors")
         and str(summary.get("status")) in {"passed", "succeeded", "warning"}
+        and summary.get("step_status") in {None, "passed", "succeeded", "warning"}
     )
 
 

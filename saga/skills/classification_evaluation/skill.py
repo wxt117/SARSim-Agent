@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -222,8 +222,8 @@ class ClassificationEvaluationSkill:
             },
             "notes": [
                 "This is a SARSim-Agent standard evaluator: source datasets are adapted into a stable project-ready benchmark dataset.",
-                "Baseline and augmented models share the same held-out validation split.",
-                "Augmented samples are added to train split only unless include_augmented_in_validation is explicitly enabled.",
+                "Baseline and augmented models share the same held-out validation and test samples.",
+                "Augmented samples are added to the training split only.",
                 "The referenced project uses three output heads named article/color/gender; SARSim-Agent maps class to article by default.",
             ],
             "elapsed_seconds": round(time.time() - started, 3),
@@ -266,6 +266,8 @@ def compile_classification_benchmark(
     augmented_dataset_config: Path | None = None,
     val_dataset_config: Path | None = None,
 ) -> dict[str, Any]:
+    if config.include_augmented_in_validation:
+        raise ValueError("Training augmentation cannot be included in held-out validation.")
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -285,12 +287,7 @@ def compile_classification_benchmark(
         config=config,
         val_override=(val_source or {}).get("samples"),
     )
-    baseline_project = write_project_dataset(
-        samples_by_split=split,
-        output_dir=output_dir / "baseline_project",
-        config=config,
-        dataset_name="baseline",
-    )
+    validate_split_integrity(split)
 
     augmented_project = None
     augmented_source = None
@@ -304,15 +301,23 @@ def compile_classification_benchmark(
         augmented_train = force_train_split(select_train_like_samples(augmented_source["samples"]))
         augmented_split = {
             "train": dedupe_samples(split["train"] + augmented_train),
-            "val": split["val"] + (force_split(augmented_source["samples"], "val") if config.include_augmented_in_validation else []),
+            "val": split["val"],
             "test": split["test"],
         }
+        validate_split_integrity(augmented_split)
         augmented_project = write_project_dataset(
             samples_by_split=augmented_split,
             output_dir=output_dir / "augmented_project",
             config=config,
             dataset_name="augmented",
         )
+
+    baseline_project = write_project_dataset(
+        samples_by_split=split,
+        output_dir=output_dir / "baseline_project",
+        config=config,
+        dataset_name="baseline",
+    )
 
     sources = {"baseline": source_summary(baseline_source)}
     if val_source:
@@ -455,6 +460,8 @@ def samples_from_image_folder(root: Path, config: ClassificationEvaluationSkillC
     samples = []
     for index, image in enumerate(iter_images(root) if root.exists() else []):
         metadata = parse_sidecar_metadata(image)
+        folder = image.relative_to(root).parts[0]
+        path_split = folder if folder in {"train", "val", "validation", "test"} else "unknown"
         class_name = metadata.get(config.primary_label_field) or metadata.get("class_name") or infer_label_from_path(image, root)
         samples.append(
             EvalSample(
@@ -462,7 +469,7 @@ def samples_from_image_folder(root: Path, config: ClassificationEvaluationSkillC
                 article=clean_label_value(class_name),
                 color=clean_label_value(metadata.get(config.metadata_label_field), fallback=config.default_metadata_label),
                 gender=clean_label_value(metadata.get(config.domain_label_field), fallback=config.default_domain_label),
-                split=str(metadata.get("split") or "unknown"),
+                split=str(metadata.get("split") or path_split),
                 sample_id=stable_sample_id(image, index),
                 metadata=metadata,
                 provenance={"source": "image_folder", "role": role},
@@ -481,18 +488,42 @@ def build_train_val_test_split(
     explicit_val = [sample for sample in available if sample.split in {"val", "validation"}]
     explicit_test = [sample for sample in available if sample.split == "test"]
     unknown = [sample for sample in available if sample.split not in {"train", "val", "validation", "test"}]
-    if val_override:
+    if val_override is not None:
         val = force_split([sample for sample in val_override if sample.image_path.exists()], "val")
-        train = force_split(explicit_train + unknown + explicit_val + explicit_test, "train")
-        return {"train": dedupe_samples(train), "val": dedupe_samples(val), "test": []}
-    if explicit_train and explicit_val:
+        if not val:
+            raise ValueError("The held-out validation dataset contains no available images.")
+        heldout_paths = {sample.key() for sample in val + explicit_val + explicit_test}
+        train = force_split([sample for sample in explicit_train + unknown if sample.key() not in heldout_paths], "train")
+        return {"train": dedupe_samples(train), "val": dedupe_samples(val), "test": dedupe_samples(explicit_test)}
+    if explicit_val:
         return {
             "train": dedupe_samples(force_split(explicit_train + unknown, "train")),
             "val": dedupe_samples(force_split(explicit_val, "val")),
             "test": dedupe_samples(force_split(explicit_test, "test")),
         }
+    if explicit_train or explicit_test:
+        # Derive missing validation only from the training pool, preserving test.
+        split_config = replace(config, test_fraction=0.0) if explicit_test else config
+        train, val, extra_test = stratified_split(explicit_train + unknown, config=split_config)
+        return {"train": train, "val": val, "test": dedupe_samples(explicit_test + extra_test)}
     train, val, test = stratified_split(available, config=config)
     return {"train": train, "val": val, "test": test}
+
+
+def validate_split_integrity(samples_by_split: dict[str, list[EvalSample]]) -> None:
+    """Reject path aliases or exact image copies shared by different splits."""
+    owners: dict[str, str] = {}
+    for split, samples in samples_by_split.items():
+        for sample in samples:
+            digest = hashlib.sha256()
+            with sample.image_path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            key = digest.hexdigest()
+            previous = owners.get(key)
+            if previous is not None and previous != split:
+                raise ValueError(f"Dataset split overlap between {previous} and {split}: {sample.image_path}")
+            owners[key] = split
 
 
 def stratified_split(samples: list[EvalSample], config: ClassificationEvaluationSkillConfig) -> tuple[list[EvalSample], list[EvalSample], list[EvalSample]]:
@@ -1030,17 +1061,18 @@ def clean_label_value(value: Any, fallback: str = "unknown") -> str:
 
 def infer_label_from_path(path: Path, root: Path) -> str:
     try:
-        rel = path.relative_to(root)
-        if len(rel.parts) >= 2:
-            return rel.parts[0]
+        parts = path.relative_to(root).parts
+        if parts[0] in {"train", "val", "validation", "test"}:
+            parts = parts[1:]
+        if len(parts) >= 2:
+            return parts[0]
     except ValueError:
         pass
     return path.parent.name
 
 
 def select_train_like_samples(samples: list[EvalSample]) -> list[EvalSample]:
-    train = [sample for sample in samples if sample.split in {"train", "unknown"}]
-    return train or samples
+    return [sample for sample in samples if sample.split in {"train", "unknown"}]
 
 
 def force_train_split(samples: list[EvalSample]) -> list[EvalSample]:

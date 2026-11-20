@@ -68,6 +68,10 @@ The executor writes a run-level `recipe_execution.json`, progress checkpoints, a
 
 Generating files or writing a manifest does not establish a dataset deficit improvement. Lower evidence levels do not support a downstream gain claim.
 
+Lv5 requires a measured improvement and executed, passed quality, duplicate, and leakage checks. Missing checks and dry-run checks cannot qualify a result. Additional SAR artifact or distribution checks must also pass when present. Reports record which required checks remain unverified.
+
+The classification adapter preserves explicit validation and test splits. When validation is missing, it derives validation from the training pool. Before preparing baseline and augmented branches, it rejects exact image content shared across different splits, including renamed copies and symlink aliases. Both branches use the same held-out samples, and training augmentation is excluded from validation and test.
+
 ## Export and memory
 
 [dataset_exporter.py](../saga/exporter/dataset_exporter.py) writes images, a `manifest.jsonl`, dataset card, export report, and provenance. Manifest rows retain source paths, recipe identity, labels, metadata, and synthetic status.

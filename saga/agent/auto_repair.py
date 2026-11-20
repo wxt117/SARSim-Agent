@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from saga.agent.benefit_evidence import build_benefit_evidence_report
+from saga.agent.benefit_evidence import build_benefit_evidence_report, observer_passed
 from saga.core.config import load_mapping, save_json, save_text
 from saga.core.recipe import SagaRecipe
 from saga.executor.recipe_executor import execute_recipe
@@ -59,6 +59,7 @@ def run_bounded_auto_repair(
             "execution_status": revised_execution.get("status"),
         }
         save_json(out / "agent_state.json", candidate_state)
+        save_text(out / "recipe.yaml", Path(revised_recipe).read_text(encoding="utf-8"))
         after_evidence = build_benefit_evidence_report(
             run_dir=out,
             output_dir=out / "after",
@@ -66,6 +67,7 @@ def run_bounded_auto_repair(
             state=candidate_state,
         )
     status = repair_status(repair_plan=repair_plan, revised_execution=revised_execution, execute_revised=execute_revised)
+    acceptance = assess_repair(before_evidence, after_evidence, revised_execution)
     report = {
         "schema_version": AUTO_REPAIR_VERSION,
         "status": status,
@@ -88,11 +90,12 @@ def run_bounded_auto_repair(
             "report_path": (out / "revised_execution" / "recipe_execution.json").as_posix() if revised_execution else None,
         },
         "after_evidence": summarize_evidence(after_evidence or {}),
-        "accepted": accept_repair(before_evidence, after_evidence, revised_execution),
+        "accepted": acceptance["accepted"],
+        "acceptance": acceptance,
         "notes": [
             "Auto repair is bounded and whitelist-based; it mutates only parameters allowed by ParameterRepairPlan.",
             "By default this command writes repair artifacts without real expensive reruns.",
-            "A revised run is accepted only when execution does not fail and evidence level does not regress.",
+            "Acceptance requires real execution, passed observer checks, and resolved observer failures or a higher evidence level.",
         ],
     }
     save_json(out / "auto_repair_report.json", report)
@@ -114,8 +117,10 @@ def repair_status(
         return "planned"
     if revised_execution is None:
         return "planned_not_executed"
-    if revised_execution.get("status") == "failed":
+    if revised_execution.get("status") not in {"succeeded", "warning", "dry_run"}:
         return "revised_failed"
+    if revised_execution.get("dry_run") or revised_execution.get("status") == "dry_run":
+        return "revised_dry_run"
     return "revised_executed"
 
 
@@ -124,11 +129,45 @@ def accept_repair(
     after: dict[str, Any] | None,
     execution: dict[str, Any] | None,
 ) -> bool:
+    return assess_repair(before, after, execution)["accepted"]
+
+
+def assess_repair(
+    before: dict[str, Any],
+    after: dict[str, Any] | None,
+    execution: dict[str, Any] | None,
+) -> dict[str, Any]:
+    def decision(accepted: bool, reason: str) -> dict[str, Any]:
+        return {"accepted": accepted, "reason": reason}
+
     if not after or not execution:
-        return False
-    if execution.get("status") == "failed":
-        return False
-    return int(after.get("evidence_level") or 0) >= int(before.get("evidence_level") or 0)
+        return decision(False, "No revised execution and evidence are available.")
+    if execution.get("dry_run") is not False or execution.get("status") not in {"succeeded", "warning"}:
+        return decision(False, "Repair acceptance requires successful real execution.")
+    if not execution.get("steps"):
+        return decision(False, "No revised step execution reports are available.")
+    if any(step.get("dry_run") or step.get("status") not in {"succeeded", "passed", "warning"} for step in execution.get("steps") or []):
+        return decision(False, "A revised execution step is unverified or unsuccessful.")
+    before_level = int(before.get("evidence_level") or 0)
+    after_level = int(after.get("evidence_level") or 0)
+    if after_level < max(2, before_level):
+        return decision(False, "Revised evidence is insufficient or regresses.")
+    before_probes = before.get("summaries") or {}
+    after_probes = after.get("summaries") or {}
+    if not observer_passed(after_probes.get("quality") or {}):
+        return decision(False, "The revised output quality check has not passed.")
+    resolved_failure = False
+    for name in ("quality", "sar_artifacts", "distribution", "duplicates", "leakage"):
+        previous = before_probes.get(name) or {}
+        current = after_probes.get(name) or {}
+        if previous.get("available") or current.get("available"):
+            if not observer_passed(current):
+                return decision(False, f"The {name} check is missing, unverified, or still failing.")
+            if int(previous.get("trigger_count") or 0) > 0 or int(previous.get("pair_count") or 0) > 0:
+                resolved_failure = True
+    if not resolved_failure and after_level <= before_level:
+        return decision(False, "No observer failure was resolved and the evidence level did not improve.")
+    return decision(True, "Real execution passed observer checks and resolved failures or improved evidence.")
 
 
 def summarize_evidence(report: dict[str, Any]) -> dict[str, Any]:
@@ -155,6 +194,7 @@ def render_auto_repair_markdown(report: dict[str, Any]) -> str:
         f"- Execute revised: `{report.get('execute_revised')}`",
         f"- Revised execution: `{(report.get('revised_execution') or {}).get('status')}`",
         f"- Accepted: `{report.get('accepted')}`",
+        f"- Acceptance reason: {(report.get('acceptance') or {}).get('reason')}",
         "",
         "## Evidence",
         "",

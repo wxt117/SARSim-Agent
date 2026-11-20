@@ -60,6 +60,8 @@ Observers check readability, count, intensity statistics, SAR artifacts, distrib
 
 `auto-repair-run` can execute a revised recipe when explicitly requested. It respects the trial bound and compares the resulting evidence. Use the command help to inspect its execution options:
 
+Repair acceptance requires real execution, passed quality and other recorded observer checks, and either resolution of the original observer failures or a higher evidence level. Checks recorded before repair must remain available afterward. Dry-run validation is reported as `revised_dry_run` with `accepted: false`; each acceptance decision includes a reason.
+
 ```bash
 conda run -n local sarsim-agent repair-parameters --help
 conda run -n local sarsim-agent auto-repair-run --help

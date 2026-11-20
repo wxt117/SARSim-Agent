@@ -2143,6 +2143,16 @@ def generate_classification_evaluation_recipe(
             description="Record dataset profile and format validation artifacts before downstream evaluation.",
         ),
         RecipeStep(
+            id="evaluate_outputs",
+            skill="QualityEvaluationSkill",
+            depends_on=["inspect_inputs"],
+            params={
+                "input_dir": augmented_dataset or baseline_dataset,
+                "report_dir": (run_dir / "recipe_artifacts" / "data_gates" / "quality").as_posix(),
+            },
+            description="Check output quality before qualifying a downstream improvement claim.",
+        ),
+        RecipeStep(
             id="leakage_check",
             skill="LeakageCheckSkill",
             depends_on=["inspect_inputs"],
@@ -2171,7 +2181,7 @@ def generate_classification_evaluation_recipe(
         RecipeStep(
             id="evaluate_classification",
             skill="ClassificationEvaluationSkill",
-            depends_on=["leakage_check", "duplicate_check"],
+            depends_on=["evaluate_outputs", "leakage_check", "duplicate_check"],
             params={
                 "baseline_dataset": baseline_dataset,
                 "augmented_dataset": augmented_dataset,

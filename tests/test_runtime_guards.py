@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from saga.agent.recipe_generator import maybe_append_classification_evaluation_step
+from saga.agent.recipe_generator import generate_classification_evaluation_recipe, maybe_append_classification_evaluation_step
 from saga.core.config import save_json
 from saga.core.recipe import RecipeStep, SagaRecipe
 from saga.executor.recipe_executor import execute_recipe, topological_steps
@@ -22,6 +22,17 @@ def test_generation_always_attaches_one_duplicate_check(tmp_path):
     assert len({step.id for step in steps}) == len(steps)
     assert steps[-1].depends_on == ["leakage_check", "duplicate_check"]
     topological_steps(steps)
+
+
+def test_standalone_evaluation_attaches_required_quality_gate(tmp_path):
+    recipe = generate_classification_evaluation_recipe(
+        request_text="compare classification performance", intent_spec={"intent": {"baseline_dataset": "baseline", "augmented_dataset": "augmented"}},
+        dataset_profile_path=None, validated_profile={}, bridge_report={}, output_dir=tmp_path,
+    )
+    by_id = {step.id: step for step in recipe.pipeline}
+    assert by_id["evaluate_outputs"].skill == "QualityEvaluationSkill"
+    assert "evaluate_outputs" in by_id["evaluate_classification"].depends_on
+    topological_steps(recipe.pipeline)
 
 
 def test_duplicate_step_ids_are_rejected():

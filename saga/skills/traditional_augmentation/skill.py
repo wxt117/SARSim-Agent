@@ -111,6 +111,8 @@ class TraditionalAugmentationSkill:
             filters=filters or {},
             exclude_filters=exclude_filters or {},
         )
+        if not selected:
+            raise ValueError("No training samples match the dataset and metadata filters.")
         requested_count = int(target_count or self.config.target_count or max(0, len(selected) * int(multiplier or self.config.multiplier)))
         plan = build_augmentation_plan(
             items=selected,
@@ -265,6 +267,8 @@ def collect_input_items(
         samples = load_samples(load_dataset_config(dataset_config), read_image_size=False)
         items = []
         for sample in samples:
+            if sample.split != "train":
+                continue
             image = Path(sample.image.path).expanduser().resolve()
             if not is_under(image, dataset_root):
                 continue
@@ -284,7 +288,12 @@ def collect_input_items(
         return items
 
     items = []
-    for image in iter_images(dataset_root):
+    # Conventional split folders are respected even without a dataset config.
+    training_root = dataset_root / "train" if (dataset_root / "train").is_dir() else dataset_root
+    heldout_dirs = {"val", "validation", "test"}
+    for image in iter_images(training_root):
+        if training_root == dataset_root and image.relative_to(dataset_root).parts[0] in heldout_dirs:
+            continue
         items.append(
             {
                 "source_path": image.as_posix(),

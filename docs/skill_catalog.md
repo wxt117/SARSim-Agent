@@ -56,7 +56,9 @@ Packages generated outputs into an auditable augmented dataset with manifest, da
 
 ### TraditionalAugmentationSkill
 
-Low-cost SAR-aware deterministic transforms for classification, detection, and segmentation baselines. This skill is now executable through `saga traditional-augment` and `agent-run` recipes.
+Low-cost SAR-aware deterministic transforms for classification-style target images. The skill is executable through `sarsim-agent traditional-augment` and `agent-run` recipes.
+
+With a dataset configuration, only the `train` split supplies augmentation sources. Without a configuration, conventional `train/`, `val/`, `validation/`, and `test/` folders are respected; use a dataset configuration for other split layouts.
 
 Candidate operations: flip, rotation, crop, intensity perturbation, speckle/noise, and other SAR-aware conservative transforms.
 
@@ -182,7 +184,7 @@ Supported sources include:
 - a plain image folder or class-folder dataset
 - an optional validated SARSim-Agent dataset config for semantic labels/metadata
 
-For the referenced project, SARSim-Agent writes `all.csv`, `train.csv`, and `val.csv` with columns `image_path,gender,article,color`. By default, SAR class is mapped to `article`, polarization is mapped to `color`, and domain/source is mapped to `gender`. Baseline and augmented runs share the same held-out validation split; augmented samples are added to the training split only unless explicitly configured otherwise.
+For the referenced project, SARSim-Agent writes `all.csv`, `train.csv`, and `val.csv` with columns `image_path,gender,article,color`. By default, SAR class is mapped to `article`, polarization is mapped to `color`, and domain/source is mapped to `gender`. Baseline and augmented runs share the same held-out validation and test samples. Existing splits are preserved; missing validation is drawn from training samples. Cross-split exact image copies are rejected before training, and augmented samples are added to training only. `include_augmented_in_validation` must remain `false`.
 
 Default command:
 
